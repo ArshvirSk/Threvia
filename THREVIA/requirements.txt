@@ -1,0 +1,12 @@
+pyspark==3.5.0
+streamlit==1.31.0
+networkx==3.2.1
+pymongo==4.6.1
+scikit-learn==1.4.0
+pandas==2.2.0
+matplotlib==3.8.2
+mmh3==4.1.0
+numpy==1.26.3
+
+flask==3.0.0
+flask-cors==4.0.0
