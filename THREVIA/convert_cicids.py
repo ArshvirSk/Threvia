@@ -97,7 +97,7 @@ def convert_cicids():
     dup_dropped = before_dup_drop - len(mapped_df)
     
     # 5. Subsample
-    target_total = 15000
+    target_total = 50000
     min_attack_count = 300
     
     sampled_dfs = []

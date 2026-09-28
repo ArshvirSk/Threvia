@@ -84,9 +84,10 @@ const implementationSteps = [
     title: "graph/graph_analytics.py",
     moduleLabel: "Module 5 — Real-Time Big Data Models",
     description: [
-      "Models network relationships as a graph structure",
+      "Models network relationships as a directed graph structure",
       "Treats hosts/attackers as nodes and connections as edges",
-      "Mirrors module's approach to modeling social networks"
+      "Visualizes data using Force-Directed Layouts (d3-force)",
+      "Highlights key actors via Graph Theory metrics (Highest Degree Node)"
     ]
   },
   {

@@ -1,71 +1,82 @@
 import networkx as nx
 import sys
 import os
+from collections import Counter
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from storage.db_client import DBClient
 
-def build_graph(events, limit=800):
-    """
-    Builds a bipartite/multipartite graph from events.
-    Nodes: IPs and Ports. Edges: SRC_IP -> DST_IP, DST_IP -> DST_PORT
 
-    IMPORTANT: events is sorted by timestamp, and attack events don't appear
-    until well into the file (the same issue that broke the dashboard metrics
-    earlier). A plain events[:limit] slice pulls almost entirely BENIGN
-    traffic and silently excludes attacker IPs from the graph. Instead,
-    include every attack event first (there are few), then fill the
-    remaining budget with benign traffic for context.
+def build_graph(events, limit=10000):
     """
-    G = nx.Graph()
+    Builds a DIRECTED attacker/host communication graph: IP -> IP only.
+
+    Ports are deliberately NOT modeled as graph nodes. A handful of common
+    ports (80, 443, 53, ...) get contacted by nearly every host, so
+    including them as nodes turns the force layout into a few giant port
+    hairballs that visually bury the actual attacker-host story. Port
+    activity is surfaced separately as a ranked list (see top_ports below)
+    instead of forcing it into the node-link diagram.
+
+    Directed (not undirected) so src -> dst communication direction is a
+    real graph property the frontend can draw as an arrow, not something
+    implied by insertion order.
+    """
+    G = nx.DiGraph()
 
     attack_events = [e for e in events if e.get('attack_type', 'BENIGN') != 'BENIGN']
     benign_events = [e for e in events if e.get('attack_type', 'BENIGN') == 'BENIGN']
     remaining = max(limit - len(attack_events), 0)
     selected = attack_events + benign_events[:remaining]
 
+    port_counter = Counter()
+
     for event in selected:
         src = event.get('src_ip')
         dst = event.get('dst_ip')
-        port = str(event.get('dst_port'))
+        port = event.get('dst_port')
         is_attack = event.get('attack_type', 'BENIGN') != 'BENIGN'
 
         if not src or not dst:
             continue
 
-        # Sticky is_attacker: once a node is flagged as an attacker from any
-        # event, never let a later benign event from the same IP overwrite
-        # that flag back to False (networkx's add_node overwrites attributes
-        # on repeat calls with the same node id).
+        if port is not None:
+            port_counter[str(port)] += 1
+
         src_existing = G.nodes[src].get('is_attacker', False) if G.has_node(src) else False
-        G.add_node(src, type='ip', is_attacker=src_existing or is_attack)
+        G.add_node(src, is_attacker=src_existing or is_attack)
 
         dst_existing = G.nodes[dst].get('is_attacker', False) if G.has_node(dst) else False
-        G.add_node(dst, type='ip', is_attacker=dst_existing)
+        G.add_node(dst, is_attacker=dst_existing)
 
-        G.add_node(port, type='port', is_attacker=False)
+        if G.has_edge(src, dst):
+            G[src][dst]['weight'] += event.get('bytes_sent', 1)
+            G[src][dst]['count'] += 1
+        else:
+            G.add_edge(src, dst, weight=event.get('bytes_sent', 1), count=1)
 
-        G.add_edge(src, dst, weight=event.get('bytes_sent', 1))
-        G.add_edge(dst, port, weight=1)
+    return G, port_counter
 
-    return G
 
 def detect_communities(G):
     """
-    Detects communities in the graph to find coordinated attacks.
-    Uses Louvain method if available, else simple connected components.
+    Community detection runs on the undirected projection -- Louvain
+    doesn't operate on directed graphs, and "who talks to whom" as an
+    undirected relationship is what we want for grouping coordinated
+    activity anyway.
     """
     try:
         from networkx.algorithms.community import louvain_communities
-        communities = louvain_communities(G)
+        communities = louvain_communities(G.to_undirected())
         return list(communities)
     except Exception:
-        return list(nx.connected_components(G))
+        return list(nx.weakly_connected_components(G))
+
 
 def get_graph_data_for_ui():
     db = DBClient(use_mongo=False)
     events = db.get_all_events()
-    G = build_graph(events)
+    G, port_counter = build_graph(events)
     communities = detect_communities(G)
 
     comm_map = {}
@@ -76,30 +87,36 @@ def get_graph_data_for_ui():
     nodes = []
     attacker_count = 0
     host_count = 0
-    port_count = 0
+    
+    highest_node = None
+    max_degree = -1
+    
     for node, data in G.nodes(data=True):
-        node_type = data.get('type')
         is_attacker = data.get('is_attacker', False)
-
-        if node_type == 'port':
-            role = 'port'
-            port_count += 1
-        elif is_attacker:
-            role = 'attacker'
+        role = 'attacker' if is_attacker else 'host'
+        if is_attacker:
             attacker_count += 1
         else:
-            role = 'host'
             host_count += 1
 
         nodes.append({
             "id": node,
             "label": node,
             "group": comm_map.get(node, 0),
-            "type": node_type,
-            "role": role
+            "role": role,
+            "connections": G.degree(node)
         })
+        
+        if G.degree(node) > max_degree:
+            max_degree = G.degree(node)
+            highest_node = node
 
-    edges = [{"source": u, "target": v, "value": 1} for u, v in G.edges()]
+    edges = [
+        {"source": u, "target": v, "value": d.get('count', 1), "bytes": d.get('weight', 0)}
+        for u, v, d in G.edges(data=True)
+    ]
+
+    top_ports = [{"port": p, "count": c} for p, c in port_counter.most_common(8)]
 
     return {
         "nodes": nodes,
@@ -107,8 +124,10 @@ def get_graph_data_for_ui():
         "communities_count": len(communities),
         "attacker_count": attacker_count,
         "host_count": host_count,
-        "port_count": port_count
+        "highest_node": highest_node,
+        "top_ports": top_ports
     }
+
 
 if __name__ == "__main__":
     data = get_graph_data_for_ui()
