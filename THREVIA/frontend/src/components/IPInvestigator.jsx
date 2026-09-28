@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, ShieldAlert, ShieldCheck } from 'lucide-react';
 
-const API_BASE = 'http://localhost:5000';
+const API_BASE = 'http://localhost:5001';
 
-const IPInvestigator = () => {
-  const [ip, setIp] = useState('');
+const IPInvestigator = ({ initialIp = '' }) => {
+  const [ip, setIp] = useState(initialIp);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -26,6 +26,13 @@ const IPInvestigator = () => {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    if (initialIp) {
+      investigate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialIp]);
 
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') investigate();
@@ -63,6 +70,37 @@ const IPInvestigator = () => {
                 {result.is_known_bad ? <ShieldAlert size={16} /> : <ShieldCheck size={16} />}
                 {result.is_known_bad ? 'Flagged in Bloom Filter' : 'Not in Known-Bad List'}
               </div>
+
+              {result.bloom_filter && (
+                <div className="bf-details-panel">
+                  <h4>Bloom Filter Calculation</h4>
+                  <div className="bf-stats-row">
+                    <span><strong>Array Size (m):</strong> {result.bloom_filter.size} bits</span>
+                    <span><strong>Hash Functions (k):</strong> {result.bloom_filter.hash_count}</span>
+                    <span><strong>Algorithm:</strong> {result.bloom_filter.hash_algorithm}</span>
+                  </div>
+                  
+                  <div className="bf-reasoning">
+                    <strong>Bloom Filter Formulas:</strong>
+                    <ul style={{ paddingLeft: '1.25rem', margin: '0.4rem 0 0 0', gap: '0.4rem', display: 'flex', flexDirection: 'column' }}>
+                      <li><strong>Array Size (m):</strong> <span className="mono">m = -(n * ln(p)) / (ln(2)^2)</span></li>
+                      <li><strong>Hash Count (k):</strong> <span className="mono">k = (m/n) * ln(2)</span> <i>(minimizes collisions for p={result.bloom_filter.fp_prob})</i></li>
+                      <li><strong>Index Calculation:</strong> <span className="mono">h<sub>i</sub> = Hash(IP, seed=i) % m</span></li>
+                    </ul>
+                  </div>
+
+                  <div className="bf-hashes-row">
+                    <span>Hashes computed for <strong>{result.ip}</strong>:</span>
+                    <div className="bf-hash-chips">
+                      {result.bloom_filter.digests.map((hash, idx) => (
+                        <span key={idx} className="bf-hash-chip">
+                          h<sub>{idx+1}</sub> = {hash}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
 
               <div className="investigator-stats">
                 <div>

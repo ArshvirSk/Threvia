@@ -36,7 +36,7 @@ const TrafficChart = ({ data }) => {
               tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} 
             />
             <Tooltip 
-              contentStyle={{ backgroundColor: 'var(--bg-color)', border: '1px solid var(--panel-border)', borderRadius: '8px', color: '#fff' }}
+              contentStyle={{ backgroundColor: 'var(--panel-bg-solid)', border: '1px solid var(--panel-border)', borderRadius: '8px', color: 'var(--text-primary)' }}
               itemStyle={{ color: 'var(--accent-primary)' }}
             />
             <Area type="monotone" dataKey="count" stroke="var(--accent-primary)" strokeWidth={3} fillOpacity={1} fill="url(#colorCount)" />

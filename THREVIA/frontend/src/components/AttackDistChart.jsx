@@ -31,7 +31,7 @@ const AttackDistChart = ({ data }) => {
             <XAxis dataKey="name" stroke="var(--text-secondary)" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
             <YAxis stroke="var(--text-secondary)" tick={{ fill: 'var(--text-secondary)', fontSize: 12 }} />
             <Tooltip 
-              contentStyle={{ backgroundColor: 'var(--bg-color)', border: '1px solid var(--panel-border)', borderRadius: '8px', color: '#fff' }}
+              contentStyle={{ backgroundColor: 'var(--panel-bg-solid)', border: '1px solid var(--panel-border)', borderRadius: '8px', color: 'var(--text-primary)' }}
               cursor={{ fill: 'rgba(255,255,255,0.05)' }}
             />
             <Bar dataKey="count" radius={[4, 4, 0, 0]}>

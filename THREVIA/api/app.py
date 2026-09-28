@@ -7,7 +7,7 @@ from flask_cors import CORS
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from storage.db_client import DBClient
 from graph.graph_analytics import get_graph_data_for_ui
-from streaming.bloom_filter import load_bloom_filter
+from streaming.bloom_filter import load_bloom_filter, HAS_MMH3
 import numpy as np
 from datetime import datetime as dt
 from sklearn.ensemble import RandomForestClassifier
@@ -156,9 +156,18 @@ def investigate_ip():
 
     ref_path = os.path.join(BASE_DIR, "data", "reference", "malicious_ips.txt")
     is_known_bad = False
+    bf_details = None
     if os.path.exists(ref_path):
         bf = load_bloom_filter(ref_path)
         is_known_bad = bf.check(ip)
+        digests = [bf._hash(ip, i) % bf.size for i in range(bf.hash_count)]
+        bf_details = {
+            "size": bf.size,
+            "hash_count": bf.hash_count,
+            "fp_prob": bf.fp_prob,
+            "hash_algorithm": "MurmurHash3 (mmh3)" if HAS_MMH3 else "MD5 (Fallback)",
+            "digests": digests
+        }
 
     breakdown = {}
     for e in ip_events:
@@ -189,6 +198,7 @@ def investigate_ip():
         "ip": ip,
         "found": len(ip_events) > 0,
         "is_known_bad": is_known_bad,
+        "bloom_filter": bf_details,
         "total_events": len(ip_events),
         "attack_type_breakdown": breakdown,
         "max_attack_rate_seen": round(max_rate, 2),
@@ -293,4 +303,4 @@ def train_model():
 
 
 if __name__ == '__main__':
-    app.run(port=5000, debug=True)
+    app.run(port=5001, debug=True)
