@@ -1,0 +1,877 @@
+\documentclass[12pt,a4paper]{article}
+
+% BDA Mini Project Report — THREVIA (CSC702 Big Data Analytics / CSL702 Lab)
+% Format follows BDA/REPORT_TEMPLATE.pdf (16-page scaffold):
+% Times New Roman, 16/14/12 pt headings, justified, 1.5 line spacing,
+% 1in margins, figure captions below / table captions above,
+% chapter-numbered figures and tables, Certificate + Declaration + Abstract
+% front matter, running chapter header and maroon footer rule.
+% All numbers are measured results from the implemented THREVIA system.
+
+\usepackage[margin=1in]{geometry}
+\usepackage{fontspec}
+\setmainfont{Times New Roman}
+
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Guideline 2: heading sizes (16 pt chapter titles are set manually
+% centered; sections 14 pt, subsections 12 pt) ----
+\titleformat{\section}  {\fontsize{14}{17}\selectfont\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}{\fontsize{12}{14}\selectfont\bfseries}{\thesubsection}{1em}{}
+\titlespacing*{\section}{0pt}{8pt plus 1pt}{4pt}
+\titlespacing*{\subsection}{0pt}{6pt plus 1pt}{3pt}
+
+% ---- Guideline 4: 1.5 line spacing for main text ----
+\setstretch{1.5}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{3pt plus 1pt}
+\sloppy
+\raggedbottom
+
+\captionsetup{font=small,labelfont=bf,skip=5pt}
+
+% ---- Running chapter header + maroon footer rule (template chapter pages) ----
+\definecolor{maroon}{RGB}{136,0,21}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{15pt}
+\fancyhead[L]{\footnotesize\itshape\chapmarktext}
+\fancyfoot[C]{\textcolor{maroon}{\rule{\textwidth}{1.2pt}}\\[1pt]{\footnotesize\thepage}}
+\setlength{\footskip}{34pt}
+
+% \chapterhead{n}{Title} starts chapter n: resets counters, sets the running
+% header (plain macro; titlesec's own marks are ignored on purpose) and prints
+% the flush-left 16 pt chapter heading.
+\newcommand{\chapmarktext}{}
+\newcounter{bdachapter}
+\renewcommand{\thefigure}{\arabic{bdachapter}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{bdachapter}.\arabic{table}}
+\renewcommand{\thesection}{\arabic{bdachapter}.\arabic{section}}
+\newcommand{\chapterhead}[2]{%
+  \setcounter{bdachapter}{#1}%
+  \setcounter{figure}{0}%
+  \setcounter{table}{0}%
+  \setcounter{section}{0}%
+  \gdef\chapmarktext{Chapter #1 \ $|$ \ #2}%
+  \begin{flushleft}
+    {\fontsize{16}{19}\selectfont\bfseries #1\quad #2}
+  \end{flushleft}}
+\newcommand{\plainhead}[1]{%
+  \gdef\chapmarktext{#1}%
+  \begin{flushleft}
+    {\fontsize{16}{19}\selectfont\bfseries #1}
+  \end{flushleft}}
+
+\lstdefinestyle{py}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!60!black}\bfseries,
+  commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black},
+  showstringspaces=false,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  keepspaces=true
+}
+\lstset{style=py}
+
+\begin{document}
+
+%====================================================================
+% TITLE PAGE (per BDA template page 1)
+%====================================================================
+\begin{titlepage}
+\centering
+\setstretch{1.15}
+{\Large\bfseries THREVIA: A Big Data Analytics Platform for\\Real-Time Cyber Threat Detection and Network Forensics\par}
+\vspace{0.5cm}
+
+{BDA mini project submitted in partial fulfillment of the requirements\\of the degree of\par}
+\vspace{0.35cm}
+{\Large\bfseries B.~E. Computer Engineering\par}
+\vspace{0.45cm}
+
+{By\par}\vspace{0.2cm}
+{\normalsize
+\begin{tabular}{lcc}
+\textbf{Name} & \textbf{Roll No} & \textbf{PID No}\\[2pt]
+Arshvir Singh Kalsi & 65 & 242256\\
+Viraj Prabhu & 55 & 232134\\
+Ghrani Poojari & 54 & 232134\\
+\end{tabular}\par}
+\vspace{0.9cm}
+
+{\normalsize\bfseries Name of the Guide: Ms.~Prapti Sawant\par}
+{\normalsize Designation: Assistant Professor\par}
+\vspace{1.5cm}
+
+\includegraphics[width=3.0cm]{logo.png}\par\vspace{0.4cm}
+
+{\normalsize\bfseries Department of Computer Engineering\par}
+{\normalsize\bfseries St. Francis Institute of Technology\par}
+{\small (Engineering College)\par}
+\vspace{0.15cm}
+{\small\bfseries An Autonomous Institute, Affiliated to University of Mumbai\par}
+{\small\bfseries 2026-2027\par}
+\end{titlepage}
+\setcounter{page}{2}  % title page counts as page 1 (titlepage env resets the counter)
+
+%====================================================================
+% CERTIFICATE (per BDA template page 2)
+%====================================================================
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+    {\fontsize{16}{19}\selectfont\bfseries CERTIFICATE}
+\end{center}
+\vspace{0.3cm}
+
+This is to certify that the mini project entitled \textbf{``THREVIA: A Big
+Data Analytics Platform for Real-Time Cyber Threat Detection and Network
+Forensics''} is a bonafide work of \textbf{Arshvir Singh Kalsi (Roll No.~65)}, \textbf{Viraj Prabhu (Roll No.~55)} and
+\textbf{Ghrani Poojari (Roll No.~54)}, submitted to the University
+of Mumbai in partial fulfillment of the requirement for the \textbf{BDA
+subject (CSC702 Big Data Analytics)} in final year of Computer Engineering.
+
+\vspace{2.8cm}
+
+\noindent\rule{5.5cm}{0.5pt}\\
+{\bfseries Ms.~Prapti Sawant}\\
+(Guide)
+
+%====================================================================
+% DECLARATION (per BDA template page 3)
+%====================================================================
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+    {\fontsize{16}{19}\selectfont\bfseries Declaration}
+\end{center}
+\vspace{0.3cm}
+
+We declare that this written submission represents our ideas in our own
+words, and where others' ideas or words have been included, we have adequately
+cited and referenced the original sources. We also declare that we have
+adhered to all principles of academic honesty and integrity and have not
+misrepresented or fabricated or falsified any idea/data/fact/source in our
+submission. We understand that any violation of the above will be cause for
+disciplinary action by the Institute and can also evoke penal action from the
+sources which have thus not been properly cited or from whom proper permission
+has not been taken when needed.
+
+\vspace{1.6cm}
+
+\begin{flushright}
+\makebox[7cm]{\dotfill}\\
+(Arshvir Singh Kalsi \quad 65)\\[1.3cm]
+\makebox[7cm]{\dotfill}\\
+(Viraj Prabhu \quad 55)\\[1.3cm]
+\makebox[7cm]{\dotfill}\\
+(Ghrani Poojari \quad 54)
+\end{flushright}
+
+\vfill
+\noindent Date: 7 October 2026
+
+%====================================================================
+% ABSTRACT (per BDA template page 4)
+%====================================================================
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+    {\fontsize{16}{19}\selectfont\bfseries Abstract}
+\end{center}
+\vspace{0.4cm}
+
+Security Operations Centres generate far more event data per second than any
+single server can inspect, so modern cyber-defence is naturally a Big Data
+problem. THREVIA, the platform built for this mini project, analyses network
+traffic with two complementary pipelines that together exercise the CSC702
+syllabus. The \emph{batch path} ingests 50{,}000 flow records derived from the
+CICIDS2017 benchmark (11.4~MB of JSON), aggregates them per source IP and day
+with a Hadoop-style MapReduce job, and trains a Spark MLlib Random Forest
+classifier (98.91\% accuracy) together with a $k$-means clusterer
+(silhouette 0.9919, $k=4$) over 1{,}370 engineered feature records. The
+\emph{stream path} replays the same traffic as a live event stream and applies
+three sub-second streaming algorithms: a Bloom Filter of threat-intelligence
+IPs that flags every attack flow (6{,}936 of 6{,}936, 100\%) with a measured
+false-positive rate of 0.0000\% on never-listed addresses; a decaying-window
+spike counter that converts raw bursts into 725 deduplicated rising-edge
+alerts; and a Flajolet--Martin distinct-count estimator whose accuracy
+limitations at very small cardinalities are reported honestly. Aggregated
+evidence is stored in MongoDB (with a local JSON fallback), projected into a
+759-node, 1{,}154-edge interaction graph whose Louvain community detection
+surfaces 129 behavioural groups, and served through a Flask REST API to a
+React dashboard with Overview, Alerts, Investigate, Network and Model views.
+The report documents the analysis, design, implementation and measured
+validation of every component, and discusses the imbalanced-label and
+small-cardinality limitations observed in practice.
+
+%====================================================================
+% CONTENTS (per BDA template pages 5-6)
+%====================================================================
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+    {\fontsize{16}{19}\selectfont\bfseries Contents}
+\end{center}
+\vspace{0.3cm}
+
+\begin{center}
+{\setstretch{1.1}\small
+\begin{tabular}{p{1.7cm}p{10.6cm}c}
+\textbf{Chapter} & \textbf{Title} & \textbf{Page No.}\\
+\midrule
+ & Certificate & 2\\
+ & Declaration & 3\\
+ & Abstract & 4\\
+ & List of Figures & 6\\
+ & List of Abbreviations & 6\\
+1 & Introduction & 7\\
+ & \quad 1.1 Background & 7\\
+ & \quad 1.2 Problem Statement & 7\\
+ & \quad 1.3 Objectives of the Project & 7\\
+ & \quad 1.4 Scope of the Project & 7\\
+ & \quad 1.5 Report Organization & 7\\
+2 & Review of Literature & 8\\
+3 & System Analysis & 9\\
+ & \quad 3.1 Existing System and Its Limitations & 9\\
+ & \quad 3.2 Proposed System & 9\\
+ & \quad 3.3 Feasibility Study & 9\\
+ & \quad 3.4 Software Requirements & 9\\
+4 & Analysis Modelling & 10\\
+ & \quad 4.1 Use Case Diagram & 10\\
+ & \quad 4.2 Data Flow Diagram & 10\\
+ & \quad 4.3 Class Diagram & 10\\
+ & \quad 4.4 Activity Diagram & 10\\
+5 & Design & 11\\
+ & \quad 5.1 System Architecture & 11\\
+ & \quad 5.2 Dataset Design & 11\\
+ & \quad 5.3 Streaming Algorithm Design & 12\\
+ & \quad 5.4 Batch Pipeline and Storage Design & 12\\
+6 & Implementation & 13\\
+ & \quad 6.1 Technology Stack & 13\\
+ & \quad 6.2 Batch Pipeline Implementation & 13\\
+ & \quad 6.3 Streaming Detection Implementation & 13\\
+ & \quad 6.4 Graph Analytics and REST API & 14\\
+ & \quad 6.5 Dashboard Output Screenshots & 14\\
+ & \quad 6.6 Validation and Results & 14\\
+7 & Conclusion and Future Scope & 15\\
+ & References & 16\\
+ & Acknowledgements & 16\\
+\end{tabular}}
+\end{center}
+
+%====================================================================
+% LIST OF FIGURES (per BDA template page 7)
+%====================================================================
+\clearpage
+\thispagestyle{empty}
+\begin{center}
+    {\fontsize{16}{19}\selectfont\bfseries List of Figures}
+\end{center}
+\vspace{0.3cm}
+
+\begin{center}
+{\setstretch{1.1}\small
+\begin{tabular}{p{2.4cm}p{10.4cm}c}
+\textbf{Figure No.} & \textbf{Caption} & \textbf{Page No.}\\
+\midrule
+Figure 4.1 & Use case diagram of the THREVIA platform & 10\\
+Figure 4.2 & Level-1 data flow diagram of the two pipelines & 10\\
+Figure 4.3 & Class diagram of the major components & 10\\
+Figure 4.4 & Activity diagram of the per-event streaming flow & 10\\
+Figure 5.1 & Overall system architecture: batch path and stream path & 11\\
+Figure 5.2 & Class distribution of the derived stream dataset & 11\\
+Figure 6.1 & Dashboard Overview page with live metrics and charts & 14\\
+Figure 6.2 & Alerts page listing deduplicated spike alerts & 14\\
+Figure 6.3 & Network page: interaction graph and communities & 14\\
+\end{tabular}}
+\end{center}
+
+%====================================================================
+% LIST OF ABBREVIATIONS (per BDA template page 8)
+% (shares the List of Figures page)
+%====================================================================
+\begin{center}
+    {\fontsize{16}{19}\selectfont\bfseries List of Abbreviations}
+\end{center}
+\vspace{0.3cm}
+
+\begin{center}
+{\setstretch{1.1}\small
+\begin{tabular}{p{3.2cm}p{11.2cm}}
+\textbf{Abbreviation} & \textbf{Expansion}\\
+\midrule
+API & Application Programming Interface\\
+CSV & Comma-Separated Values\\
+CICIDS2017 & Canadian Institute for Cybersecurity Intrusion Detection Evaluation 2017 dataset\\
+DGIM & Datar--Gionis--Indyk--Motwani sliding-window algorithm\\
+DoS & Denial of Service\\
+FM & Flajolet--Martin (probabilistic distinct counting)\\
+FPR & False Positive Rate\\
+HDFS & Hadoop Distributed File System\\
+IDS & Intrusion Detection System\\
+IP & Internet Protocol\\
+JSON & JavaScript Object Notation\\
+ML & Machine Learning\\
+NoSQL & Not Only SQL (non-relational databases)\\
+NFR & Non-Functional Requirement\\
+REST & Representational State Transfer\\
+RF & Random Forest\\
+SIEM & Security Information and Event Management\\
+SOC & Security Operations Centre\\
+UI & User Interface\\
+\end{tabular}}
+\end{center}
+
+%====================================================================
+% CHAPTER 1 — INTRODUCTION
+%====================================================================
+\clearpage
+\chapterhead{1}{Introduction}
+
+\section{Background}
+
+A large enterprise network produces millions of flow records per hour, but
+classical inspection neither scales nor summarises them. Big Data closes the
+gap: HDFS and MapReduce absorb history, machine learning separates normal
+from malicious behaviour, and streaming scores each event sub-millisecond
+--- THREVIA's CSC702 toolkit.
+
+\section{Problem Statement}
+
+Design and implement a Big Data platform that (i) ingests flow data as files
+and a live stream, (ii) aggregates per-host behaviour with MapReduce and
+trains Spark MLlib models, (iii) streams events through a Bloom Filter, spike
+counter and Flajolet--Martin, (iv) persists a NoSQL community graph, and
+(v) exposes it via REST API and dashboard with measured metrics.
+
+\section{Objectives of the Project}
+
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item Ingest logs in batch; MapReduce per-entity aggregation and feature
+        extraction.
+  \item Train a Spark MLlib Random Forest to label attack types; $k$-means for
+        anomalies.
+  \item Maintain a Bloom Filter of malicious IPs for $O(1)$ membership testing.
+  \item Detect attack-rate spikes per host; one decaying-window alert per
+        burst.
+  \item Estimate distinct attacker IPs per window with Flajolet--Martin.
+  \item Store events in MongoDB; build the interaction graph with Louvain
+        detection.
+  \item Present a dashboard: trends, alerts, IP investigation, graph and model
+        metrics.
+\end{enumerate}
+
+\section{Scope of the Project}
+
+\textbf{In scope:} 50{,}000-event CICIDS2017 data; batch path (MapReduce,
+RF, $k$-means); stream path (Bloom, decaying window, FM); MongoDB/JSON;
+Louvain graphs; dashboard. \textbf{Out of scope:} deep packet inspection,
+encrypted traffic, multi-node deployment.
+
+\section{Report Organization}
+
+Chapter 2 reviews literature; Chapter 3 systems and requirements; Chapter 4
+UML models; Chapter 5 design; Chapter 6 implementation; Chapter 7
+conclusion.
+
+%====================================================================
+% CHAPTER 2 — REVIEW OF LITERATURE
+%====================================================================
+\clearpage
+\chapterhead{2}{Review of Literature}
+
+\textbf{Distributed batch processing.} Dean and Ghemawat's MapReduce lets a
+map function emit key--value pairs and a reduce function aggregate them per
+key, so commodity clusters process terabyte-scale data with parallelisation
+and fault tolerance [1]; HDFS supplies the replicated storage layer. The model
+fits per-host traffic summarisation, since each flow record maps to its
+source IP.
+
+\textbf{In-memory analytics.} Zaharia et al.'s Spark keeps working sets in
+memory and ships MLlib on the same engine [2], providing vector assembly,
+Random Forest classification and $k$-means clustering in one pipeline ---
+the natural successor to raw MapReduce for model training.
+
+\textbf{Bloom Filters.} Bloom's construction encodes set membership in a bit
+array probed by $k$ hashes --- $O(1)$ queries, tunable false-positive rate and
+no false negatives [3] --- the standard primitive for streaming
+threat-intelligence lookups.
+
+\textbf{Sliding-window counting.} Datar et al. maintain statistics over the
+last $N$ stream elements in $O(\log^2 N)$ memory [4]; the exponentially
+decaying counter --- their idea's infinite-window limit --- achieves burst
+detection with one register per host.
+
+\textbf{Probabilistic distinct counting.} Flajolet and Martin estimate
+cardinality from trailing zero bits of hashed values in $O(\log n)$ memory
+[5]; unbiased for large sets but biased at small cardinalities --- a
+limitation this project measures directly.
+
+\textbf{Graph-based threat analysis.} Blondel et al.'s Louvain method
+extracts communities by greedily maximising modularity [6]; applied to
+attacker--host--port graphs it surfaces campaigns spanning many machines.
+
+\textbf{Intrusion detection datasets and models.} Sharafaldin et al.'s
+CICIDS2017 is the de-facto labelled corpus for flow-based ML intrusion
+detection [7], and Breiman's Random Forest gives robust tabular
+classification through bagging [8]. Commercial SIEMs rarely expose the
+streaming primitives above as measurable components --- the gap THREVIA
+addresses.
+
+%====================================================================
+% CHAPTER 3 — SYSTEM ANALYSIS
+%====================================================================
+\clearpage
+\chapterhead{3}{System Analysis}
+
+\section{Existing System and Its Limitations}
+
+A signature-based IDS feeding a centralised SIEM has four limits:
+(i) \emph{volume} --- logs index slower than they arrive, shrinking
+retention; (ii) \emph{rigidity} --- signatures miss new behaviour and
+thresholds flood analysts with alerts; (iii) \emph{no streaming
+summarisation} --- windowed questions need full scans; (iv) \emph{siloed
+views} --- no shared attacker--host graph.
+
+\section{Proposed System}
+
+THREVIA replaces this with two paths: batch (MapReduce aggregation, Random
+Forest, $k$-means) and stream (Bloom Filter, spike counter,
+Flajolet--Martin); results persist in MongoDB as a Louvain graph served to
+React over REST.
+
+\section{Feasibility Study}
+
+\textbf{Technical:} all components run locally on one machine (Python,
+PySpark, MongoDB/JSON, Flask, React). \textbf{Operational:} the dashboard
+covers trends, alerts, investigation, graph and model health.
+\textbf{Economic:} all dependencies are free and open source --- one laptop.
+
+\section{Software Requirements}
+
+\begin{enumerate}[itemsep=1pt,topsep=2pt]
+  \item[\textbf{FR1}] Ingest event logs (IP, port, protocol, timestamp,
+        volume, label) in batch into HDFS.
+  \item[\textbf{FR2}] Run MapReduce jobs for per-entity traffic aggregation
+        and feature extraction.
+  \item[\textbf{FR3}] Extract features in PySpark; train an MLlib model to
+        label events by attack type.
+  \item[\textbf{FR4}] Apply $k$-means clustering to flag anomalous behaviour
+        groups.
+  \item[\textbf{FR5}] Maintain a Bloom Filter of malicious IPs for $O(1)$
+        membership testing.
+  \item[\textbf{FR6}] Detect attack-rate spikes per host with a
+        decaying-window counter.
+  \item[\textbf{FR7}] Estimate distinct attacker IPs per window with
+        Flajolet--Martin.
+  \item[\textbf{FR8}] Store processed events in MongoDB.
+  \item[\textbf{FR9}] Build the attacker--host--port graph and run community
+        detection.
+  \item[\textbf{FR10}] Present a dashboard: trends, severity, alerts, graph
+        and model metrics.
+\end{enumerate}
+
+Non-functional: bounded local batch, sub-second streaming, sub-5s refresh.
+
+%====================================================================
+% CHAPTER 4 — ANALYSIS MODELLING
+%====================================================================
+\clearpage
+\chapterhead{4}{Analysis Modelling}
+
+\section{Use Case Diagram}
+
+As shown in Figure~\ref{fig:usecase}, the \emph{Security Analyst} starts
+batch training, watches live alerts and inspects model health, while the
+\emph{Data Engineer} prepares the dataset and threat list.
+
+\section{Data Flow Diagram}
+
+Figure~\ref{fig:dfd} splits raw records into a batch path (HDFS
+$\rightarrow$ MapReduce $\rightarrow$ Spark) and a stream path (Bloom Filter
+$\rightarrow$ spike counter $\rightarrow$ Flajolet--Martin); both converge
+in the NoSQL store behind API and dashboard.
+
+\section{Class Diagram}
+
+Figure~\ref{fig:class} shows the classes: streaming primitives, batch jobs,
+\texttt{DBClient} persistence, \texttt{GraphAnalytics} and \texttt{FlaskApp}.
+
+\section{Activity Diagram}
+
+Figure~\ref{fig:activity} traces one event: parse, Bloom Filter check,
+decaying-window update, rising-edge spike test, Flajolet--Martin update,
+persistence and alert push.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \includegraphics[width=\textwidth,height=38mm,keepaspectratio]{images/fig_usecase.png}
+    \caption{Use case diagram of the THREVIA platform.}
+    \label{fig:usecase}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \includegraphics[width=\textwidth,height=38mm,keepaspectratio]{images/fig_dfd.png}
+    \caption{Level-1 data flow diagram of the two pipelines.}
+    \label{fig:dfd}
+  \end{minipage}
+
+  \vspace{0.3cm}
+
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \includegraphics[width=\textwidth,height=38mm,keepaspectratio]{images/fig_class.png}
+    \caption{Class diagram of the major components.}
+    \label{fig:class}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.47\textwidth}
+    \centering
+    \includegraphics[height=38mm,keepaspectratio]{images/fig_activity.png}
+    \caption{Activity diagram of the per-event streaming flow.}
+    \label{fig:activity}
+  \end{minipage}
+\end{figure}
+
+%====================================================================
+% CHAPTER 5 — DESIGN
+%====================================================================
+\clearpage
+\chapterhead{5}{Design}
+
+\section{System Architecture}
+
+Figure~\ref{fig:arch} depicts the architecture: the batch path converts
+CICIDS2017 CSVs to JSON, aggregates with MapReduce and trains Spark models;
+the stream path replays records through the streaming algorithms; both feed
+the NoSQL layer behind Flask (5001) and the React dashboard.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.42\textwidth]{images/fig_architecture.png}
+  \caption{Overall system architecture: batch path and stream path.}
+  \label{fig:arch}
+\end{figure}
+
+\section{Dataset Design}
+
+The corpus derives from three CICIDS2017 captures (5 and 7 July 2017):
+50{,}000 JSON flow events (11.4~MB). Table~\ref{tab:dataset} gives the
+composition; Figure~\ref{fig:attackdist} visualises the benign majority
+(86.1\%). Labels normalise to BENIGN, DoS variants, PortScan and Botnet.
+
+\begin{table}[H]
+\centering
+\caption{Composition of the derived stream dataset}
+\label{tab:dataset}
+\small
+\setstretch{1.0}
+\begin{tabular}{lrl}
+\toprule
+\textbf{Class} & \textbf{Events} & \textbf{Share}\\
+\midrule
+BENIGN & 43{,}064 & 86.1\%\\
+DoS & 2{,}500 & 5.0\%\\
+PortScan & 2{,}500 & 5.0\%\\
+Botnet & 1{,}936 & 3.9\%\\
+\midrule
+Total & 50{,}000 & 100\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.36\textwidth]{images/fig_attackdist.png}
+  \caption{Class distribution of the derived stream dataset.}
+  \label{fig:attackdist}
+\end{figure}
+
+\section{Streaming Algorithm Design}
+
+\textbf{Bloom Filter.} For $n=100$ IPs and target false-positive probability
+$p=0.01$, the optimal bit-array size is
+\begin{equation}
+m = -\,\frac{n \ln p}{(\ln 2)^2} \approx 958 \text{ bits}, \qquad
+k = \frac{m}{n}\ln 2 \approx 6 \text{ hash functions}.
+\end{equation}
+The filter stores the nine threat-intelligence IPs and answers membership in
+six probes with no false negatives. Table~\ref{tab:streamp} lists the
+streaming parameters.
+
+\begin{table}[H]
+\centering
+\caption{Streaming algorithm parameters}
+\label{tab:streamp}
+\small
+\setstretch{1.0}
+\begin{tabular}{p{4.4cm}p{9.0cm}}
+\toprule
+\textbf{Algorithm} & \textbf{Parameters}\\
+\midrule
+Bloom Filter & $m=958$ bits, $k=6$ hashes ($p=0.01$); 9 reference IPs\\
+Decaying window & $\alpha=0.95$; $\theta=10.0$; horizon $\approx 20$ events;
+rising-edge alerts only\\
+Flajolet--Martin & $k=5,15$ hash families; estimate $2^{\bar R}/\varphi$
+($\varphi=0.77351$)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Decaying window.} Each host keeps an exponentially weighted count
+$R_{i+1} = \alpha R_i + x_i$ ($x_i=1$ if flagged); a rising-edge crossing of
+$\theta$ raises one alert instead of one per event.
+
+\textbf{Flajolet--Martin.} Each of $k$ hash families maps an IP to a bitmap
+position $R$; the estimator returns $2^{\bar R}/\varphi$, biased at the
+nine-attacker cardinality (Section~\ref{sec:results}).
+
+\section{Batch Pipeline and Storage Design}
+
+\textbf{MapReduce key design.} Attack flows originate from one address on
+two days, so grouping by IP alone would merge two campaigns. The mapper
+emits the compound key \texttt{src\_ip|date}; the reducer folds each key
+into aggregated features --- 1{,}370 records (nine attacker, 1{,}361
+benign).
+
+\textbf{Spark ML design.} A \texttt{VectorAssembler} builds the feature
+vector; a 50-tree Random Forest learns the labels and $k$-means ($k=4$, seed
+42) clusters the same vectors into behavioural groups.
+
+\textbf{Storage design.} \texttt{DBClient} writes alerts, records and graph
+summaries into MongoDB, falling back transparently to a local JSON store
+(13.9~MB) when no server is available.
+
+%====================================================================
+% CHAPTER 6 — IMPLEMENTATION
+%====================================================================
+\clearpage
+\chapterhead{6}{Implementation}
+
+\section{Technology Stack}
+
+Table~\ref{tab:stack} lists the stack; everything runs on one machine,
+PySpark in local mode and MongoDB degrading to the JSON fallback.
+
+\begin{table}[H]
+\centering
+\caption{Technology stack}
+\label{tab:stack}
+\small
+\setstretch{1.0}
+\begin{tabular}{p{4.4cm}p{9.0cm}}
+\toprule
+\textbf{Layer} & \textbf{Technology}\\
+\midrule
+Batch processing & Python MapReduce jobs + PySpark (local) MLlib\\
+Streaming algorithms & Custom \texttt{BloomFilter}, \texttt{DecayingWindow}, \texttt{FlajoletMartin}\\
+Storage & MongoDB via \texttt{DBClient}; local JSON fallback\\
+Graph analytics & NetworkX \texttt{DiGraph} + Louvain communities\\
+API & Flask REST (5001): \texttt{/api/metrics}, \texttt{/api/timeseries}, \texttt{/api/alerts}, \texttt{/api/investigate}, \texttt{/api/graph}, \texttt{/api/model}\\
+Frontend & React + Vite dashboard (5173); Streamlit console\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Batch Pipeline Implementation}The mapper emits the compound key of Section 5.4 (one record per IP per
+day); the reducer folds each key into one feature record, and the Spark
+driver assembles the vectors and trains a 50-tree Random Forest with
+$k$-means ($k=4$) on the same vectors.
+
+\section{Streaming Detection Implementation}
+
+The Bloom Filter probes six hashes per lookup; a single clear bit rejects:
+
+\begin{lstlisting}[caption={Bloom Filter membership (streaming/bloom\_filter.py)},label={lst:bloom}]
+def check(self, item):
+    for i in range(self.hash_count):
+        digest = self._hash(item, i) % self.size
+        if not self.bit_array[digest]:
+            return False
+    return True
+\end{lstlisting}
+
+The simulator couples the decaying-window counter with rising-edge
+deduplication so alerts stay proportional to bursts, and the
+Flajolet--Martin estimator averages register maxima over the hash families,
+returning $2^{\bar R}/\varphi$ (code in \texttt{streaming/simulator.py} and
+\texttt{streaming/flajolet\_martin.py}).
+
+\section{Graph Analytics and REST API}
+
+The graph builder projects events into a NetworkX \texttt{DiGraph} of
+attacker--host--port interactions with Louvain communities. The Flask API
+serves Table~\ref{tab:stack}'s endpoints; per-IP investigation joins Bloom
+verdicts, alert history and stored flows.
+
+\section{Dashboard Output Screenshots}
+
+From the running system: Figure~\ref{fig:uioverview} Overview with live
+metrics, Figure~\ref{fig:uialerts} the 725 spike alerts,
+Figure~\ref{fig:uigraph} the Louvain graph.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}[t]{0.30\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/ui_overview.png}
+    \caption{Dashboard Overview page with live metrics and charts.}
+    \label{fig:uioverview}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.30\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/ui_alerts.png}
+    \caption{Alerts page listing deduplicated spike alerts.}
+    \label{fig:uialerts}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.30\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{images/ui_network.png}
+    \caption{Network page: interaction graph and communities.}
+    \label{fig:uigraph}
+  \end{minipage}
+\end{figure}
+
+\section{Validation and Results}
+\label{sec:results}
+
+Every streaming number below comes from replaying the full 50{,}000-event
+stream; batch numbers come from the trained models' stored metrics.
+Table~\ref{tab:streamres} consolidates the validation.
+
+\begin{table}[H]
+\centering
+\caption{Streaming validation results (50{,}000-event replay; FPR over never-listed IPs)}
+\label{tab:streamres}
+\small
+\setstretch{1.0}
+\begin{tabular}{p{5.2cm}p{5.6cm}p{2.8cm}}
+\toprule
+\textbf{Check} & \textbf{Measured result} & \textbf{Target / verdict}\\
+\midrule
+Bloom Filter attack detection & 6{,}936 / 6{,}936 flagged (100\%) & met (no FN)\\
+True false-positive rate & 0 / 21{,}815 checks (0.0000\%) & met ($\leq$1\%)\\
+Decaying-window alerts & 725 rising-edge alerts (MEDIUM) & met (1/burst)\\
+Flajolet--Martin ($k=5$) & 11.88 vs 9 attackers (32\% error) & small-$N$ bias\\
+Flajolet--Martin ($k=15$) & 19.75 (119.5\% error) & bias grows $k$\\
+FM self-test & 1{,}000 items as 1{,}152 (15.2\%) & theory-consistent\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Caveats: eight of nine reference IPs double as benign CICIDS2017 sources,
+so the 0.0000\% FPR counts only never-listed addresses
+(Table~\ref{tab:streamres}).
+
+\textbf{Batch model results.} RF reaches 98.91\% accuracy on 1{,}370
+records but attacker F1 is 0.0 (nine vs 1{,}361 --- majority default,
+stated, not tuned away); $k$-means ($k=4$) isolates attackers in clusters of
+9, 9, 4; importances led by \texttt{total\_bytes\_sent} (0.339).
+
+
+\textbf{Graph results.} 759 nodes, 1{,}154 edges in 129 Louvain
+communities.
+
+%====================================================================
+% CHAPTER 7 — CONCLUSION AND FUTURE SCOPE
+%====================================================================
+\clearpage
+\chapterhead{7}{Conclusion and Future Scope}
+
+THREVIA demonstrates a complete Big Data security-analytics platform in which
+every CSC702 module is a working, measured component: MapReduce aggregation
+and Spark MLlib training; Bloom Filter, decaying-window and Flajolet--Martin
+streaming; NoSQL persistence; graph modelling with community detection; and a
+full web layer. The results validate the design --- 100\% attack-flow
+detection at 0.0000\% true FPR, 725 deduplicated alerts, 98.91\% batch
+accuracy with attackers isolated in clusters of 9, 9 and 4, and a 759-node
+graph in 129 communities. The limits stay explicit: attacker-class F1 is 0.0
+and Flajolet--Martin carries 32--120\% error at cardinality nine.
+
+\textbf{Future scope:}
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Rebalance the training data (class weights, SMOTE) to lift the
+        attacker-class F1; try gradient-boosted trees.
+  \item Deploy the stream path on a multi-node Hadoop/Spark cluster with
+        Kafka ingestion.
+  \item Upgrade Flajolet--Martin to HyperLogLog; replace the decay counter
+        with the DGIM window for arbitrary range queries.
+  \item Add drift-triggered retraining and a countermeasure module that
+        quarantines flagged hosts.
+\end{itemize}
+
+%====================================================================
+% REFERENCES
+%====================================================================
+\clearpage
+\plainhead{References}
+
+{\setstretch{1.15}\small
+\begin{enumerate}[label={[\arabic*]},itemsep=2pt,topsep=2pt]
+  \item J. Dean and S. Ghemawat, ``MapReduce: Simplified data processing on
+        large clusters,'' \textit{Communications of the ACM}, 51(1), 2008.
+  \item M. Zaharia, M. Chowdhury, M. J. Franklin, S. Shenker and I. Stoica,
+        ``Spark: Cluster computing with working sets,'' \textit{USENIX HotCloud},
+        2010.
+  \item B. H. Bloom, ``Space/time trade-offs in hash coding with allowable
+        errors,'' \textit{Communications of the ACM}, 13(7), 1970.
+  \item M. Datar, A. Gionis, P. Indyk and R. Motwani, ``Maintaining stream
+        statistics over sliding windows,'' \textit{SIAM Journal on Computing},
+        31(6), 2002.
+  \item P. Flajolet and G. N. Martin, ``Probabilistic counting algorithms for
+        data base applications,'' \textit{Journal of Computer and System
+        Sciences}, 31(2), 1985.
+  \item V. D. Blondel, J.-L. Guillaume, R. Lambiotte and E. Lefebvre, ``Fast
+        unfolding of communities in large networks,'' \textit{Journal of
+        Statistical Mechanics: Theory and Experiment}, 2008.
+  \item I. Sharafaldin, A. H. Lashkari and A. A. Ghorbani, ``Toward generating
+        a new intrusion detection dataset and intrusion traffic
+        characterization,'' \textit{ICISSP}, 2018.
+  \item L. Breiman, ``Random forests,'' \textit{Machine Learning}, 45(1), 2001.
+  \item Apache Hadoop documentation, \texttt{https://hadoop.apache.org};
+        Apache Spark documentation, \texttt{https://spark.apache.org}.
+  \item MongoDB documentation, \texttt{https://www.mongodb.com/docs};
+        NetworkX documentation, \texttt{https://networkx.org}.
+  \item University of Mumbai, Rev-2019 `C' Scheme syllabus, CSC702 Big Data
+        Analytics and CSL702 Big Data Analytics Laboratory.
+  \item Project documents: \texttt{THREVIA-BDA-PRD.md} and
+        \texttt{THREVIA/README.md}.
+\end{enumerate}}
+
+%====================================================================
+% ACKNOWLEDGEMENTS (shares the References page; heading printed without
+% redefining the running header so the page header stays "References")
+%====================================================================
+\begin{flushleft}
+  {\fontsize{16}{19}\selectfont\bfseries Acknowledgements}
+\end{flushleft}
+
+We thank our guide, \textbf{Ms.~Prapti Sawant}, Department of Computer
+Engineering, for her direction throughout this mini project --- from framing
+the problem around the CSC702 syllabus to insisting that every reported
+number be measured rather than assumed. We also thank the Department of
+Computer Engineering, St. Francis Institute of Technology, for the laboratory
+infrastructure on which the platform was built and tested, and the creators
+of the open-source ecosystem --- Hadoop, Spark, MongoDB, NetworkX, Flask and
+React --- whose work made a project of this breadth possible on a single
+machine.
+
+\end{document}
