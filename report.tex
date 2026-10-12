@@ -254,8 +254,7 @@ small-cardinality limitations observed in practice.
 4 & Analysis Modelling & 10\\
  & \quad 4.1 Use Case Diagram & 10\\
  & \quad 4.2 Data Flow Diagram & 10\\
- & \quad 4.3 Class Diagram & 11\\
- & \quad 4.4 Activity Diagram & 11\\
+ & \quad 4.3 Activity Diagram & 11\\
 5 & Design & 12\\
  & \quad 5.1 System Architecture & 12\\
  & \quad 5.2 Dataset Design & 12\\
@@ -290,8 +289,7 @@ small-cardinality limitations observed in practice.
 \midrule
 Figure 4.1 & Use case diagram of the THREVIA platform & 10\\
 Figure 4.2 & Level-1 data flow diagram of the two pipelines & 10\\
-Figure 4.3 & Class diagram of the major components & 11\\
-Figure 4.4 & Activity diagram of the per-event streaming flow & 11\\
+Figure 4.3 & Activity diagram of the per-event streaming flow & 11\\
 Figure 5.1 & Overall system architecture: batch path and stream path & 12\\
 Figure 5.2 & Class distribution of the derived stream dataset & 13\\
 Figure 6.1 & Dashboard Overview page with live metrics and charts & 15\\
@@ -529,11 +527,6 @@ in the NoSQL store behind API and dashboard.
   \label{fig:dfd}
 \end{figure}
 
-\section{Class Diagram}
-
-Figure~\ref{fig:class} shows the classes: streaming primitives, batch jobs,
-\texttt{DBClient} persistence, \texttt{GraphAnalytics} and \texttt{FlaskApp}.
-
 \section{Activity Diagram}
 
 Figure~\ref{fig:activity} traces one event: parse, Bloom Filter check,
@@ -542,14 +535,7 @@ persistence and alert push.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.75\textwidth]{images/fig_class.png}
-  \caption{Class diagram of the major components.}
-  \label{fig:class}
-\end{figure}
-
-\begin{figure}[H]
-  \centering
-  \includegraphics[width=0.75\textwidth]{images/fig_activity.png}
+  \includegraphics[width=0.88\textwidth,height=0.88\textheight,keepaspectratio]{images/fig_activity.png}
   \caption{Activity diagram of the per-event streaming flow.}
   \label{fig:activity}
 \end{figure}
@@ -813,7 +799,10 @@ and Flajolet--Martin carries 32--120\% error at cardinality nine.
 %====================================================================
 \clearpage
 \thispagestyle{empty}
-\noindent{\fontsize{16}{19}\selectfont\bfseries Acknowledgements\par}
+\vspace*{0pt}
+\begin{center}
+  \fontsize{16}{19}\selectfont\bfseries Acknowledgements\par
+\end{center}
 \vspace{0.4cm}
 
 {\setlength{\parskip}{8pt}
