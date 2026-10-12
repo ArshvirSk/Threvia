@@ -395,43 +395,67 @@ conclusion.
 \clearpage
 \chapterhead{2}{Review of Literature}
 
-\textbf{Distributed batch processing.} Dean and Ghemawat's MapReduce lets a
-map function emit key--value pairs and a reduce function aggregate them per
-key, so commodity clusters process terabyte-scale data with parallelisation
-and fault tolerance [1]; HDFS supplies the replicated storage layer. The model
-fits per-host traffic summarisation, since each flow record maps to its
-source IP.
+Table~\ref{tab:litrev} reviews the publications this project builds on
+and the gap each one leaves.
 
-\textbf{In-memory analytics.} Zaharia et al.'s Spark keeps working sets in
-memory and ships MLlib on the same engine [2], providing vector assembly,
-Random Forest classification and $k$-means clustering in one pipeline ---
-the natural successor to raw MapReduce for model training.
+\begin{table}[H]
+\centering
+\caption{Review of related literature}
+\label{tab:litrev}
+\footnotesize
+\setstretch{1.0}
+\begin{tabular}{@{}cp{2.5cm}p{6.0cm}p{4.5cm}@{}}
+\toprule
+\textbf{Sr.} & \textbf{Reference} & \textbf{Technique adopted (findings)}
+  & \textbf{Gap addressed by THREVIA}\\
+\midrule
+1 & \textbf{MapReduce: simplified data processing on large
+  clusters}\newline Dean \& Ghemawat, 2008 [1] &
+  Map and reduce functions parallelise key--value aggregation with fault
+  tolerance; HDFS adds replicated storage. &
+  Batch only; THREVIA adds MLlib training and a live stream path.\\
+2 & \textbf{Spark: cluster computing with working sets}\newline
+  Zaharia et al., 2010 [2] &
+  Working sets stay in memory; MLlib ships vector assembly, Random Forest
+  and $k$-means on one engine. &
+  No streaming primitives; paired here with the Bloom/stream layer.\\
+3 & \textbf{Space/time trade-offs in hash coding with allowable
+  errors}\newline Bloom, 1970 [3] &
+  Membership in a bit array probed by $k$ hashes: $O(1)$ query, tunable
+  false-positive rate, no false negatives. &
+  Membership only; the decaying window adds the burst counts used for
+  alerts.\\
+4 & \textbf{Maintaining stream statistics over sliding windows}\newline
+  Datar et al., 2002 [4] &
+  Sliding-window (DGIM) statistics in $O(\log^2 N)$ memory. &
+  Fixed horizons; the exponential counter needs one register per host.\\
+5 & \textbf{Probabilistic counting algorithms for data base
+  applications}\newline Flajolet \& Martin, 1985 [5] &
+  Cardinality from trailing zero bits of hashed values in $O(\log n)$
+  memory. &
+  Unbiased only for large sets; biased at nine attackers --- measured in
+  Section 6.6.\\
+6 & \textbf{Fast unfolding of communities in large networks}\newline
+  Blondel et al., 2008 [6] &
+  Louvain greedily maximises modularity to extract communities in
+  near-linear time. &
+  Offline graphs; THREVIA feeds it a live attacker--host--port graph.\\
+7 & \textbf{Toward generating a new intrusion detection
+  dataset}\newline Sharafaldin et al., 2018 [7] &
+  CICIDS2017: labelled flow corpus, the de-facto benchmark for ML
+  intrusion detection. &
+  2017 lab capture; used as the replay corpus for both THREVIA paths.\\
+8 & \textbf{Random forests}\newline Breiman, 2001 [8] &
+  Bagged trees with random feature subsets; robust tabular
+  classification. &
+  Static batch model; THREVIA retrains on IP-per-day keys from the
+  reducer.\\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\textbf{Bloom Filters.} Bloom's construction encodes set membership in a bit
-array probed by $k$ hashes --- $O(1)$ queries, tunable false-positive rate and
-no false negatives [3] --- the standard primitive for streaming
-threat-intelligence lookups.
-
-\textbf{Sliding-window counting.} Datar et al. maintain statistics over the
-last $N$ stream elements in $O(\log^2 N)$ memory [4]; the exponentially
-decaying counter --- their idea's infinite-window limit --- achieves burst
-detection with one register per host.
-
-\textbf{Probabilistic distinct counting.} Flajolet and Martin estimate
-cardinality from trailing zero bits of hashed values in $O(\log n)$ memory
-[5]; unbiased for large sets but biased at small cardinalities --- a
-limitation this project measures directly.
-
-\textbf{Graph-based threat analysis.} Blondel et al.'s Louvain method
-extracts communities by greedily maximising modularity [6]; applied to
-attacker--host--port graphs it surfaces campaigns spanning many machines.
-
-\textbf{Intrusion detection datasets and models.} Sharafaldin et al.'s
-CICIDS2017 is the de-facto labelled corpus for flow-based ML intrusion
-detection [7], and Breiman's Random Forest gives robust tabular
-classification through bagging [8]. Commercial SIEMs rarely expose the
-streaming primitives above as measurable components --- the gap THREVIA
-addresses.
+Commercial SIEMs expose none of these streaming primitives as measurable
+components.
 
 %====================================================================
 % CHAPTER 3 — SYSTEM ANALYSIS
