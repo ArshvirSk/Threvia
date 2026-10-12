@@ -256,21 +256,21 @@ small-cardinality limitations observed in practice.
  & \quad 4.2 Data Flow Diagram & 10\\
  & \quad 4.3 Class Diagram & 10\\
  & \quad 4.4 Activity Diagram & 10\\
-5 & Design & 12\\
- & \quad 5.1 System Architecture & 12\\
- & \quad 5.2 Dataset Design & 12\\
- & \quad 5.3 Streaming Algorithm Design & 13\\
- & \quad 5.4 Batch Pipeline and Storage Design & 13\\
-6 & Implementation & 15\\
- & \quad 6.1 Technology Stack & 15\\
- & \quad 6.2 Batch Pipeline Implementation & 15\\
- & \quad 6.3 Streaming Detection Implementation & 15\\
- & \quad 6.4 Graph Analytics and REST API & 16\\
- & \quad 6.5 Dashboard Output Screenshots & 17\\
- & \quad 6.6 Validation and Results & 18\\
-7 & Conclusion and Future Scope & 19\\
- & References & 20\\
- & Acknowledgements & 20\\
+5 & Design & 11\\
+ & \quad 5.1 System Architecture & 11\\
+ & \quad 5.2 Dataset Design & 11\\
+ & \quad 5.3 Streaming Algorithm Design & 12\\
+ & \quad 5.4 Batch Pipeline and Storage Design & 12\\
+6 & Implementation & 13\\
+ & \quad 6.1 Technology Stack & 13\\
+ & \quad 6.2 Batch Pipeline Implementation & 13\\
+ & \quad 6.3 Streaming Detection Implementation & 13\\
+ & \quad 6.4 Graph Analytics and REST API & 14\\
+ & \quad 6.5 Dashboard Output Screenshots & 14\\
+ & \quad 6.6 Validation and Results & 15\\
+7 & Conclusion and Future Scope & 17\\
+ & References & 18\\
+ & Acknowledgements & 18\\
 \end{tabular}}
 \end{center}
 
@@ -289,15 +289,15 @@ small-cardinality limitations observed in practice.
 \begin{tabular}{p{2.4cm}p{10.4cm}c}
 \textbf{Figure No.} & \textbf{Caption} & \textbf{Page No.}\\
 \midrule
-Figure 4.1 & Use case diagram of the THREVIA platform & 11\\
-Figure 4.2 & Level-1 data flow diagram of the two pipelines & 11\\
-Figure 4.3 & Class diagram of the major components & 11\\
-Figure 4.4 & Activity diagram of the per-event streaming flow & 11\\
-Figure 5.1 & Overall system architecture: batch path and stream path & 12\\
-Figure 5.2 & Class distribution of the derived stream dataset & 13\\
-Figure 6.1 & Dashboard Overview page with live metrics and charts & 17\\
-Figure 6.2 & Alerts page listing deduplicated spike alerts & 17\\
-Figure 6.3 & Network page: interaction graph and communities & 18\\
+Figure 4.1 & Use case diagram of the THREVIA platform & 10\\
+Figure 4.2 & Level-1 data flow diagram of the two pipelines & 10\\
+Figure 4.3 & Class diagram of the major components & 10\\
+Figure 4.4 & Activity diagram of the per-event streaming flow & 10\\
+Figure 5.1 & Overall system architecture: batch path and stream path & 11\\
+Figure 5.2 & Class distribution of the derived stream dataset & 12\\
+Figure 6.1 & Dashboard Overview page with live metrics and charts & 14\\
+Figure 6.2 & Alerts page listing deduplicated spike alerts & 15\\
+Figure 6.3 & Network page: interaction graph and communities & 15\\
 \end{tabular}}
 \end{center}
 
@@ -497,8 +497,9 @@ Non-functional: bounded local batch, sub-second streaming, sub-5s refresh.
 \section{Use Case Diagram}
 
 As shown in Figure~\ref{fig:usecase}, the \emph{Security Analyst} starts
-batch training, watches live alerts and inspects model health, while the
-\emph{Data Engineer} prepares the dataset and threat list.
+the batch pipeline, watches live alerts and inspects the attack graph, while
+the \emph{Data Engineer} trains the attack model and tunes the spike
+threshold.
 
 \section{Data Flow Diagram}
 
@@ -520,15 +521,19 @@ persistence and alert push.
 
 \begin{figure}[H]
   \centering
+  % Each row fixes the displayed height so both images share the same
+  % height and the two captions line up exactly.
   \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{images/fig_usecase.png}
+    \includegraphics[width=0.48\textwidth, height=0.277\textwidth,
+      keepaspectratio]{images/fig_usecase.png}
     \caption{Use case diagram of the THREVIA platform.}
     \label{fig:usecase}
   \end{minipage}\hfill
   \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{images/fig_dfd.png}
+    \includegraphics[width=0.48\textwidth, height=0.277\textwidth,
+      keepaspectratio]{images/fig_dfd.png}
     \caption{Level-1 data flow diagram of the two pipelines.}
     \label{fig:dfd}
   \end{minipage}
@@ -537,13 +542,15 @@ persistence and alert push.
 
   \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\textwidth]{images/fig_class.png}
+    \includegraphics[width=0.48\textwidth, height=0.286\textwidth,
+      keepaspectratio]{images/fig_class.png}
     \caption{Class diagram of the major components.}
     \label{fig:class}
   \end{minipage}\hfill
   \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=0.80\textwidth]{images/fig_activity.png}
+    \includegraphics[width=0.48\textwidth, height=0.286\textwidth,
+      keepaspectratio]{images/fig_activity.png}
     \caption{Activity diagram of the per-event streaming flow.}
     \label{fig:activity}
   \end{minipage}
@@ -598,7 +605,7 @@ Total & 50{,}000 & 100\%\\
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.62\textwidth]{images/fig_attackdist.png}
+  \includegraphics[width=0.46\textwidth]{images/fig_attackdist.png}
   \caption{Class distribution of the derived stream dataset.}
   \label{fig:attackdist}
 \end{figure}
@@ -607,13 +614,13 @@ Total & 50{,}000 & 100\%\\
 
 \textbf{Bloom Filter.} For $n=100$ IPs and target false-positive probability
 $p=0.01$, the optimal bit-array size is
+{\abovedisplayskip=4pt \belowdisplayskip=4pt
 \begin{equation}
 m = -\,\frac{n \ln p}{(\ln 2)^2} \approx 958 \text{ bits}, \qquad
 k = \frac{m}{n}\ln 2 \approx 6 \text{ hash functions}.
-\end{equation}
-The filter stores the nine threat-intelligence IPs and answers membership in
-six probes with no false negatives. Table~\ref{tab:streamp} lists the
-streaming parameters.
+\end{equation}\par}
+The filter holds the nine threat-intel IPs and answers membership in six
+probes with no false negatives (Table~\ref{tab:streamp}).
 
 \begin{table}[H]
 \centering
@@ -634,29 +641,24 @@ Flajolet--Martin & $k=5,15$ hash families; estimate $2^{\bar R}/\varphi$
 \end{tabular}
 \end{table}
 
-\textbf{Decaying window.} Each host keeps an exponentially weighted count
-$R_{i+1} = \alpha R_i + x_i$ ($x_i=1$ if flagged); a rising-edge crossing of
-$\theta$ raises one alert instead of one per event.
+\textbf{Decaying window.} An exponentially weighted count
+$R_{i+1} = \alpha R_i + x_i$ ($x_i=1$ if flagged) raises one alert per
+rising-edge crossing of $\theta$.
 
-\textbf{Flajolet--Martin.} Each of $k$ hash families maps an IP to a bitmap
-position $R$; the estimator returns $2^{\bar R}/\varphi$, biased at the
-nine-attacker cardinality (Section~\ref{sec:results}).
+\textbf{Flajolet--Martin.} $k$ hash families map an IP to a bitmap position
+$R$; $2^{\bar R}/\varphi$ is biased at nine-attacker scale
+(Section~\ref{sec:results}).
 
 \section{Batch Pipeline and Storage Design}
 
-\textbf{MapReduce key design.} Attack flows originate from one address on
-two days, so grouping by IP alone would merge two campaigns. The mapper
-emits the compound key \texttt{src\_ip|date}; the reducer folds each key
-into aggregated features --- 1{,}370 records (nine attacker, 1{,}361
-benign).
+\textbf{MapReduce key design.} Flows from one attacker address span two
+days, so the mapper emits the compound key \texttt{src\_ip|date}; the
+reducer folds each key into 1{,}370 records (nine attacker, 1{,}361 benign).
 
-\textbf{Spark ML design.} A \texttt{VectorAssembler} builds the feature
-vector; a 50-tree Random Forest learns the labels and $k$-means ($k=4$, seed
-42) clusters the same vectors into behavioural groups.
-
-\textbf{Storage design.} \texttt{DBClient} writes alerts, records and graph
-summaries into MongoDB, falling back transparently to a local JSON store
-(13.9~MB) when no server is available.
+\textbf{Spark ML design.} A \texttt{VectorAssembler} feeds a 50-tree Random
+Forest for the labels; $k$-means ($k=4$, seed 42) clusters the same vectors.
+\textbf{Storage design.} \texttt{DBClient} writes to MongoDB, falling back to
+a local JSON store (13.9~MB) offline.
 
 %====================================================================
 % CHAPTER 6 — IMPLEMENTATION
@@ -689,10 +691,11 @@ Frontend & React + Vite dashboard (5173); Streamlit console\\
 \end{tabular}
 \end{table}
 
-\section{Batch Pipeline Implementation}The mapper emits the compound key of Section 5.4 (one record per IP per
-day); the reducer folds each key into one feature record, and the Spark
-driver assembles the vectors and trains a 50-tree Random Forest with
-$k$-means ($k=4$) on the same vectors.
+\section{Batch Pipeline Implementation}
+
+The mapper emits the compound key of Section 5.4 (one record per IP per
+day); the reducer folds each key into one record and the Spark driver
+trains the 50-tree Random Forest with $k$-means ($k=4$).
 
 \section{Streaming Detection Implementation}
 
@@ -701,26 +704,22 @@ The Bloom Filter probes six hashes per lookup; a single clear bit rejects:
 \begin{lstlisting}[caption={Bloom Filter membership (streaming/bloom\_filter.py)},label={lst:bloom}]
 def check(self, item):
     for i in range(self.hash_count):
-        digest = self._hash(item, i) % self.size
-        if not self.bit_array[digest]:
+        if not self.bit_array[self._hash(item, i) % self.size]:
             return False
     return True
 \end{lstlisting}
 
-The simulator couples the decaying-window counter with rising-edge
-deduplication so alerts stay proportional to bursts, and the
-Flajolet--Martin estimator averages register maxima over the hash families,
-returning $2^{\bar R}/\varphi$ (code in \texttt{streaming/simulator.py} and
-\texttt{streaming/flajolet\_martin.py}).
+The simulator couples the decaying window with rising-edge deduplication
+so alerts stay proportional to bursts; Flajolet--Martin averages register
+maxima (code in \texttt{simulator.py} / \texttt{flajolet\_martin.py}).
 
 \section{Graph Analytics and REST API}
 
 The graph builder projects events into a NetworkX \texttt{DiGraph} of
-attacker--host--port interactions with Louvain communities. The Flask API
-serves Table~\ref{tab:stack}'s endpoints; per-IP investigation joins Bloom
-verdicts, alert history and stored flows.
+attacker--host--port interactions with Louvain communities; the Flask API
+serves Table~\ref{tab:stack}'s endpoints, joining Bloom verdicts, alerts and
+flows per IP.
 
-\clearpage
 \section{Dashboard Output Screenshots}
 
 From the running system: Figure~\ref{fig:uioverview} Overview with live
