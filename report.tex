@@ -531,11 +531,11 @@ in the NoSQL store behind API and dashboard.
 
 Figure~\ref{fig:activity} traces one event: parse, Bloom Filter check,
 decaying-window update, rising-edge spike test, Flajolet--Martin update,
-persistence and alert push.
+alert deduplication, persistence and dashboard push.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.88\textwidth,height=0.88\textheight,keepaspectratio]{images/fig_activity.png}
+  \includegraphics[width=\textwidth,height=0.9\textheight,keepaspectratio]{images/fig_activity.png}
   \caption{Activity diagram of the per-event streaming flow.}
   \label{fig:activity}
 \end{figure}
