@@ -254,23 +254,23 @@ small-cardinality limitations observed in practice.
 4 & Analysis Modelling & 10\\
  & \quad 4.1 Use Case Diagram & 10\\
  & \quad 4.2 Data Flow Diagram & 10\\
- & \quad 4.3 Class Diagram & 10\\
- & \quad 4.4 Activity Diagram & 10\\
-5 & Design & 11\\
- & \quad 5.1 System Architecture & 11\\
- & \quad 5.2 Dataset Design & 11\\
- & \quad 5.3 Streaming Algorithm Design & 12\\
- & \quad 5.4 Batch Pipeline and Storage Design & 12\\
-6 & Implementation & 13\\
- & \quad 6.1 Technology Stack & 13\\
- & \quad 6.2 Batch Pipeline Implementation & 13\\
- & \quad 6.3 Streaming Detection Implementation & 13\\
- & \quad 6.4 Graph Analytics and REST API & 14\\
- & \quad 6.5 Dashboard Output Screenshots & 14\\
- & \quad 6.6 Validation and Results & 15\\
-7 & Conclusion and Future Scope & 17\\
- & References & 18\\
- & Acknowledgements & 18\\
+ & \quad 4.3 Class Diagram & 11\\
+ & \quad 4.4 Activity Diagram & 11\\
+5 & Design & 12\\
+ & \quad 5.1 System Architecture & 12\\
+ & \quad 5.2 Dataset Design & 12\\
+ & \quad 5.3 Streaming Algorithm Design & 13\\
+ & \quad 5.4 Batch Pipeline and Storage Design & 13\\
+6 & Implementation & 14\\
+ & \quad 6.1 Technology Stack & 14\\
+ & \quad 6.2 Batch Pipeline Implementation & 14\\
+ & \quad 6.3 Streaming Detection Implementation & 14\\
+ & \quad 6.4 Graph Analytics and REST API & 15\\
+ & \quad 6.5 Dashboard Output Screenshots & 15\\
+ & \quad 6.6 Validation and Results & 16\\
+7 & Conclusion and Future Scope & 18\\
+ & References & 19\\
+ & Acknowledgements & 19\\
 \end{tabular}}
 \end{center}
 
@@ -291,13 +291,13 @@ small-cardinality limitations observed in practice.
 \midrule
 Figure 4.1 & Use case diagram of the THREVIA platform & 10\\
 Figure 4.2 & Level-1 data flow diagram of the two pipelines & 10\\
-Figure 4.3 & Class diagram of the major components & 10\\
-Figure 4.4 & Activity diagram of the per-event streaming flow & 10\\
-Figure 5.1 & Overall system architecture: batch path and stream path & 11\\
-Figure 5.2 & Class distribution of the derived stream dataset & 12\\
-Figure 6.1 & Dashboard Overview page with live metrics and charts & 14\\
-Figure 6.2 & Alerts page listing deduplicated spike alerts & 15\\
-Figure 6.3 & Network page: interaction graph and communities & 15\\
+Figure 4.3 & Class diagram of the major components & 11\\
+Figure 4.4 & Activity diagram of the per-event streaming flow & 11\\
+Figure 5.1 & Overall system architecture: batch path and stream path & 12\\
+Figure 5.2 & Class distribution of the derived stream dataset & 13\\
+Figure 6.1 & Dashboard Overview page with live metrics and charts & 15\\
+Figure 6.2 & Alerts page listing deduplicated spike alerts & 16\\
+Figure 6.3 & Network page: interaction graph and communities & 16\\
 \end{tabular}}
 \end{center}
 
@@ -508,6 +508,21 @@ $\rightarrow$ MapReduce $\rightarrow$ Spark) and a stream path (Bloom Filter
 $\rightarrow$ spike counter $\rightarrow$ Flajolet--Martin); both converge
 in the NoSQL store behind API and dashboard.
 
+% Two diagrams per page, stacked vertically, sized for legibility.
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.64\textwidth]{images/fig_usecase.png}
+  \caption{Use case diagram of the THREVIA platform.}
+  \label{fig:usecase}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.64\textwidth]{images/fig_dfd.png}
+  \caption{Level-1 data flow diagram of the two pipelines.}
+  \label{fig:dfd}
+\end{figure}
+
 \section{Class Diagram}
 
 Figure~\ref{fig:class} shows the classes: streaming primitives, batch jobs,
@@ -521,39 +536,16 @@ persistence and alert push.
 
 \begin{figure}[H]
   \centering
-  % Each row fixes the displayed height so both images share the same
-  % height and the two captions line up exactly.
-  \begin{minipage}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=0.48\textwidth, height=0.277\textwidth,
-      keepaspectratio]{images/fig_usecase.png}
-    \caption{Use case diagram of the THREVIA platform.}
-    \label{fig:usecase}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=0.48\textwidth, height=0.277\textwidth,
-      keepaspectratio]{images/fig_dfd.png}
-    \caption{Level-1 data flow diagram of the two pipelines.}
-    \label{fig:dfd}
-  \end{minipage}
+  \includegraphics[width=0.75\textwidth]{images/fig_class.png}
+  \caption{Class diagram of the major components.}
+  \label{fig:class}
+\end{figure}
 
-  \vspace{0.4cm}
-
-  \begin{minipage}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=0.48\textwidth, height=0.286\textwidth,
-      keepaspectratio]{images/fig_class.png}
-    \caption{Class diagram of the major components.}
-    \label{fig:class}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.48\textwidth}
-    \centering
-    \includegraphics[width=0.48\textwidth, height=0.286\textwidth,
-      keepaspectratio]{images/fig_activity.png}
-    \caption{Activity diagram of the per-event streaming flow.}
-    \label{fig:activity}
-  \end{minipage}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.75\textwidth]{images/fig_activity.png}
+  \caption{Activity diagram of the per-event streaming flow.}
+  \label{fig:activity}
 \end{figure}
 
 %====================================================================
