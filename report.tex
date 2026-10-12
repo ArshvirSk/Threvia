@@ -267,9 +267,8 @@ small-cardinality limitations observed in practice.
  & \quad 6.3 Streaming Detection Implementation & 14\\
  & \quad 6.4 Graph Analytics and REST API & 15\\
  & \quad 6.5 Dashboard Output Screenshots & 15\\
- & \quad 6.6 Validation and Results & 16\\
-7 & Conclusion and Future Scope & 18\\
- & References & 19\\
+7 & Conclusion and Future Scope & 17\\
+ & References & 18\\
  & Acknowledgements & 19\\
 \end{tabular}}
 \end{center}
@@ -433,8 +432,8 @@ and the gap each one leaves.
   applications}\newline Flajolet \& Martin, 1985 [5] &
   Cardinality from trailing zero bits of hashed values in $O(\log n)$
   memory. &
-  Unbiased only for large sets; biased at nine attackers --- measured in
-  Section 6.6.\\
+  Unbiased only for large sets; biased at nine attackers.
+\\
 6 & \textbf{Fast unfolding of communities in large networks}\newline
   Blondel et al., 2008 [6] &
   Louvain greedily maximises modularity to extract communities in
@@ -662,8 +661,7 @@ $R_{i+1} = \alpha R_i + x_i$ ($x_i=1$ if flagged) raises one alert per
 rising-edge crossing of $\theta$.
 
 \textbf{Flajolet--Martin.} $k$ hash families map an IP to a bitmap position
-$R$; $2^{\bar R}/\varphi$ is biased at nine-attacker scale
-(Section~\ref{sec:results}).
+$R$; $2^{\bar R}/\varphi$ is biased at nine-attacker scale.
 
 \section{Batch Pipeline and Storage Design}
 
@@ -761,49 +759,7 @@ Figure~\ref{fig:uigraph} the Louvain graph.
   \includegraphics[width=0.88\textwidth]{images/ui_network.png}
   \caption{Network page: interaction graph and communities.}
   \label{fig:uigraph}
-\end{figure}
-
-\section{Validation and Results}
-\label{sec:results}
-
-Every streaming number below comes from replaying the full 50{,}000-event
-stream; batch numbers come from the trained models' stored metrics.
-Table~\ref{tab:streamres} consolidates the validation.
-
-\begin{table}[H]
-\centering
-\caption{Streaming validation results (50{,}000-event replay; FPR over never-listed IPs)}
-\label{tab:streamres}
-\small
-\setstretch{1.0}
-\begin{tabular}{p{5.2cm}p{5.6cm}p{2.8cm}}
-\toprule
-\textbf{Check} & \textbf{Measured result} & \textbf{Target / verdict}\\
-\midrule
-Bloom Filter attack detection & 6{,}936 / 6{,}936 flagged (100\%) & met (no FN)\\
-True false-positive rate & 0 / 21{,}815 checks (0.0000\%) & met ($\leq$1\%)\\
-Decaying-window alerts & 725 rising-edge alerts (MEDIUM) & met (1/burst)\\
-Flajolet--Martin ($k=5$) & 11.88 vs 9 attackers (32\% error) & small-$N$ bias\\
-Flajolet--Martin ($k=15$) & 19.75 (119.5\% error) & bias grows $k$\\
-FM self-test & 1{,}000 items as 1{,}152 (15.2\%) & theory-consistent\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Caveats: eight of nine reference IPs double as benign CICIDS2017 sources,
-so the 0.0000\% FPR counts only never-listed addresses
-(Table~\ref{tab:streamres}).
-
-\textbf{Batch model results.} RF reaches 98.91\% accuracy on 1{,}370
-records but attacker F1 is 0.0 (nine vs 1{,}361 --- majority default,
-stated, not tuned away); $k$-means ($k=4$) isolates attackers in clusters of
-9, 9, 4; importances led by \texttt{total\_bytes\_sent} (0.339).
-
-
-\textbf{Graph results.} 759 nodes, 1{,}154 edges in 129 Louvain
-communities.
-
-%====================================================================
+\end{figure}%====================================================================
 % CHAPTER 7 — CONCLUSION AND FUTURE SCOPE
 %====================================================================
 \clearpage
@@ -870,21 +826,44 @@ and Flajolet--Martin carries 32--120\% error at cardinality nine.
 \end{enumerate}}
 
 %====================================================================
-% ACKNOWLEDGEMENTS (shares the References page; heading printed without
-% redefining the running header so the page header stays "References")
+% ACKNOWLEDGEMENTS (own page, adapted from the NLP report's template)
 %====================================================================
-\begin{flushleft}
-  {\fontsize{16}{19}\selectfont\bfseries Acknowledgements}
-\end{flushleft}
+\clearpage
+\thispagestyle{empty}
+\vspace*{0.8cm}
+\begin{center}
+\noindent{\fontsize{16}{19}\selectfont\bfseries Acknowledgements\par}
+\end{center}
+\vspace{0.5cm}
 
-We thank our guide, \textbf{Ms.~Prapti Sawant}, Department of Computer
-Engineering, for her direction throughout this mini project --- from framing
-the problem around the CSC702 syllabus to insisting that every reported
-number be measured rather than assumed. We also thank the Department of
-Computer Engineering, St. Francis Institute of Technology, for the laboratory
-infrastructure on which the platform was built and tested, and the creators
-of the open-source ecosystem --- Hadoop, Spark, MongoDB, NetworkX, Flask and
-React --- whose work made a project of this breadth possible on a single
-machine.
+{\setlength{\parskip}{10pt}
+I would like to express sincere gratitude to the project coordinator,
+project supervisor \textbf{Ms.~Prapti Sawant}, and faculty mentors for their
+guidance, encouragement, and constructive feedback throughout the
+development of THREVIA. Their suggestions were instrumental in shaping the
+architecture of the big-data analytics platform, especially the MapReduce
+batch pipeline, the Spark MLlib training stage, and the streaming
+detection layer built around the Bloom Filter, the decaying window and the
+Flajolet--Martin estimator.
+
+I am deeply thankful to the \textbf{Head of Department} and all faculty
+members of the Department of Computer Engineering for providing resources,
+technical direction, and an academic environment that enabled this project
+to be completed successfully.
+
+I would also like to acknowledge the support of peers and collaborators who
+helped review the React dashboard, the Flask REST API, and the batch and
+streaming modules during different implementation stages, including testing
+of the replay harness, the alert feed and the Louvain graph view.
+
+I sincerely thank my \textbf{family and friends} for their patience,
+motivation, and continuous support. Their encouragement helped sustain
+momentum while implementing and validating a complete end-to-end
+big-data security-analytics platform.
+
+Finally, I extend heartfelt thanks to all contributors and test users who
+provided practical feedback during evaluation. Their insights improved
+usability, stability, and overall system quality across both the React
+dashboard and the Flask pipeline service.}
 
 \end{document}
