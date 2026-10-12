@@ -256,21 +256,21 @@ small-cardinality limitations observed in practice.
  & \quad 4.2 Data Flow Diagram & 10\\
  & \quad 4.3 Class Diagram & 10\\
  & \quad 4.4 Activity Diagram & 10\\
-5 & Design & 11\\
- & \quad 5.1 System Architecture & 11\\
- & \quad 5.2 Dataset Design & 11\\
- & \quad 5.3 Streaming Algorithm Design & 12\\
- & \quad 5.4 Batch Pipeline and Storage Design & 12\\
-6 & Implementation & 13\\
- & \quad 6.1 Technology Stack & 13\\
- & \quad 6.2 Batch Pipeline Implementation & 13\\
- & \quad 6.3 Streaming Detection Implementation & 13\\
- & \quad 6.4 Graph Analytics and REST API & 14\\
- & \quad 6.5 Dashboard Output Screenshots & 14\\
- & \quad 6.6 Validation and Results & 14\\
-7 & Conclusion and Future Scope & 15\\
- & References & 16\\
- & Acknowledgements & 16\\
+5 & Design & 12\\
+ & \quad 5.1 System Architecture & 12\\
+ & \quad 5.2 Dataset Design & 12\\
+ & \quad 5.3 Streaming Algorithm Design & 13\\
+ & \quad 5.4 Batch Pipeline and Storage Design & 13\\
+6 & Implementation & 15\\
+ & \quad 6.1 Technology Stack & 15\\
+ & \quad 6.2 Batch Pipeline Implementation & 15\\
+ & \quad 6.3 Streaming Detection Implementation & 15\\
+ & \quad 6.4 Graph Analytics and REST API & 16\\
+ & \quad 6.5 Dashboard Output Screenshots & 17\\
+ & \quad 6.6 Validation and Results & 18\\
+7 & Conclusion and Future Scope & 19\\
+ & References & 20\\
+ & Acknowledgements & 20\\
 \end{tabular}}
 \end{center}
 
@@ -289,15 +289,15 @@ small-cardinality limitations observed in practice.
 \begin{tabular}{p{2.4cm}p{10.4cm}c}
 \textbf{Figure No.} & \textbf{Caption} & \textbf{Page No.}\\
 \midrule
-Figure 4.1 & Use case diagram of the THREVIA platform & 10\\
-Figure 4.2 & Level-1 data flow diagram of the two pipelines & 10\\
-Figure 4.3 & Class diagram of the major components & 10\\
-Figure 4.4 & Activity diagram of the per-event streaming flow & 10\\
-Figure 5.1 & Overall system architecture: batch path and stream path & 11\\
-Figure 5.2 & Class distribution of the derived stream dataset & 11\\
-Figure 6.1 & Dashboard Overview page with live metrics and charts & 14\\
-Figure 6.2 & Alerts page listing deduplicated spike alerts & 14\\
-Figure 6.3 & Network page: interaction graph and communities & 14\\
+Figure 4.1 & Use case diagram of the THREVIA platform & 11\\
+Figure 4.2 & Level-1 data flow diagram of the two pipelines & 11\\
+Figure 4.3 & Class diagram of the major components & 11\\
+Figure 4.4 & Activity diagram of the per-event streaming flow & 11\\
+Figure 5.1 & Overall system architecture: batch path and stream path & 12\\
+Figure 5.2 & Class distribution of the derived stream dataset & 13\\
+Figure 6.1 & Dashboard Overview page with live metrics and charts & 17\\
+Figure 6.2 & Alerts page listing deduplicated spike alerts & 17\\
+Figure 6.3 & Network page: interaction graph and communities & 18\\
 \end{tabular}}
 \end{center}
 
@@ -520,30 +520,30 @@ persistence and alert push.
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.47\textwidth}
+  \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\textwidth,height=38mm,keepaspectratio]{images/fig_usecase.png}
+    \includegraphics[width=\textwidth]{images/fig_usecase.png}
     \caption{Use case diagram of the THREVIA platform.}
     \label{fig:usecase}
   \end{minipage}\hfill
-  \begin{minipage}[t]{0.47\textwidth}
+  \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\textwidth,height=38mm,keepaspectratio]{images/fig_dfd.png}
+    \includegraphics[width=\textwidth]{images/fig_dfd.png}
     \caption{Level-1 data flow diagram of the two pipelines.}
     \label{fig:dfd}
   \end{minipage}
 
-  \vspace{0.3cm}
+  \vspace{0.4cm}
 
-  \begin{minipage}[t]{0.47\textwidth}
+  \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[width=\textwidth,height=38mm,keepaspectratio]{images/fig_class.png}
+    \includegraphics[width=\textwidth]{images/fig_class.png}
     \caption{Class diagram of the major components.}
     \label{fig:class}
   \end{minipage}\hfill
-  \begin{minipage}[t]{0.47\textwidth}
+  \begin{minipage}[t]{0.48\textwidth}
     \centering
-    \includegraphics[height=38mm,keepaspectratio]{images/fig_activity.png}
+    \includegraphics[width=0.80\textwidth]{images/fig_activity.png}
     \caption{Activity diagram of the per-event streaming flow.}
     \label{fig:activity}
   \end{minipage}
@@ -564,7 +564,7 @@ the NoSQL layer behind Flask (5001) and the React dashboard.
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.42\textwidth]{images/fig_architecture.png}
+  \includegraphics[width=0.78\textwidth]{images/fig_architecture.png}
   \caption{Overall system architecture: batch path and stream path.}
   \label{fig:arch}
 \end{figure}
@@ -598,7 +598,7 @@ Total & 50{,}000 & 100\%\\
 
 \begin{figure}[H]
   \centering
-  \includegraphics[width=0.36\textwidth]{images/fig_attackdist.png}
+  \includegraphics[width=0.62\textwidth]{images/fig_attackdist.png}
   \caption{Class distribution of the derived stream dataset.}
   \label{fig:attackdist}
 \end{figure}
@@ -720,6 +720,7 @@ attacker--host--port interactions with Louvain communities. The Flask API
 serves Table~\ref{tab:stack}'s endpoints; per-IP investigation joins Bloom
 verdicts, alert history and stored flows.
 
+\clearpage
 \section{Dashboard Output Screenshots}
 
 From the running system: Figure~\ref{fig:uioverview} Overview with live
@@ -728,24 +729,23 @@ Figure~\ref{fig:uigraph} the Louvain graph.
 
 \begin{figure}[H]
   \centering
-  \begin{minipage}[t]{0.30\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{images/ui_overview.png}
-    \caption{Dashboard Overview page with live metrics and charts.}
-    \label{fig:uioverview}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.30\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{images/ui_alerts.png}
-    \caption{Alerts page listing deduplicated spike alerts.}
-    \label{fig:uialerts}
-  \end{minipage}\hfill
-  \begin{minipage}[t]{0.30\textwidth}
-    \centering
-    \includegraphics[width=\textwidth]{images/ui_network.png}
-    \caption{Network page: interaction graph and communities.}
-    \label{fig:uigraph}
-  \end{minipage}
+  \includegraphics[width=0.88\textwidth]{images/ui_overview.png}
+  \caption{Dashboard Overview page with live metrics and charts.}
+  \label{fig:uioverview}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{images/ui_alerts.png}
+  \caption{Alerts page listing deduplicated spike alerts.}
+  \label{fig:uialerts}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{images/ui_network.png}
+  \caption{Network page: interaction graph and communities.}
+  \label{fig:uigraph}
 \end{figure}
 
 \section{Validation and Results}
