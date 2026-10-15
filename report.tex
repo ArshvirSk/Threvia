@@ -330,17 +330,17 @@ Table 6.1 & Technology stack & 14\\
 
 A large enterprise network produces millions of flow records per hour, but
 classical inspection neither scales nor summarises them. Big Data closes the
-gap: HDFS and MapReduce absorb history, machine learning separates normal
-from malicious behaviour, and streaming scores each event sub-millisecond
---- THREVIA's CSC702 toolkit.
+gap: HDFS and MapReduce absorb history [1], machine learning separates normal
+from malicious behaviour [8], and streaming scores each event sub-millisecond
+[3] --- THREVIA's CSC702 toolkit [11].
 
 \section{Problem Statement}
 
-Design and implement a Big Data platform that (i) ingests flow data as files
-and a live stream, (ii) aggregates per-host behaviour with MapReduce and
-trains Spark MLlib models, (iii) streams events through a Bloom Filter, spike
-counter and Flajolet--Martin, (iv) persists a NoSQL community graph, and
-(v) exposes it via REST API and dashboard with measured metrics.
+Millions of flow records leave a busy campus network every hour --- firewall
+hits, IDS alerts, NetFlow exports --- and one server cannot read them in
+time: by the time a query finishes, the attack is over. Signature rules
+only catch what somebody already wrote down, and because each host logs in
+isolation, a probe spread across twenty machines looks harmless on each one.
 
 \section{Objectives of the Project}
 
@@ -445,18 +445,17 @@ and the gap each one leaves.
 
 \section{Existing System and Its Limitations}
 
-A signature-based IDS feeding a centralised SIEM has four limits:
-(i) \emph{volume} --- logs index slower than they arrive, shrinking
-retention; (ii) \emph{rigidity} --- signatures miss new behaviour and
-thresholds flood analysts with alerts; (iii) \emph{no streaming
-summarisation} --- windowed questions need full scans; (iv) \emph{siloed
-views} --- no shared attacker--host graph.
+A signature-based IDS feeding a centralised SIEM has four limits: logs
+index slower than they arrive, so retention shrinks; signatures miss new
+behaviour while thresholds flood analysts with alerts; windowed questions
+need full scans; and each source stays in its own silo.
 
 \section{Proposed System}
 
-THREVIA replaces this with two paths: batch (MapReduce aggregation, Random
-Forest, $k$-means) and stream (Bloom Filter, spike counter,
-Flajolet--Martin); results persist in MongoDB as a Louvain graph served to
+THREVIA replaces this with two paths: batch (MapReduce aggregation [1],
+Random Forest [8], $k$-means) and stream (Bloom Filter [3], spike counter
+[4], Flajolet--Martin [5]); results persist in MongoDB as a Louvain graph
+[6] served to
 React over REST.
 
 \section{Feasibility Study}
@@ -562,7 +561,7 @@ the NoSQL layer behind Flask (5001) and the React dashboard.
 
 \section{Dataset Design}
 
-The corpus derives from three CICIDS2017 captures (5 and 7 July 2017):
+The corpus derives from three CICIDS2017 [7] captures (5 and 7 July 2017):
 50{,}000 JSON flow events (11.4~MB). Table~\ref{tab:dataset} gives the
 composition; Figure~\ref{fig:attackdist} visualises the benign majority
 (86.1\%). Labels normalise to BENIGN, DoS variants, PortScan and Botnet.
@@ -596,7 +595,7 @@ Total & 50{,}000 & 100\%\\
 
 \section{Streaming Algorithm Design}
 
-\textbf{Bloom Filter.} For $n=100$ IPs and target false-positive probability
+\textbf{Bloom Filter [3].} For $n=100$ IPs and target false-positive probability
 $p=0.01$, the optimal bit-array size is
 {\abovedisplayskip=4pt \belowdisplayskip=4pt
 \begin{equation}
@@ -625,21 +624,22 @@ Flajolet--Martin & $k=5,15$ hash families; estimate $2^{\bar R}/\varphi$
 \end{tabular}
 \end{table}
 
-\textbf{Decaying window.} An exponentially weighted count
+\textbf{Decaying window [4].} An exponentially weighted count
 $R_{i+1} = \alpha R_i + x_i$ ($x_i=1$ if flagged) raises one alert per
 rising-edge crossing of $\theta$.
 
-\textbf{Flajolet--Martin.} $k$ hash families map an IP to a bitmap position
-$R$; $2^{\bar R}/\varphi$ is biased at nine-attacker scale.
+\textbf{Flajolet--Martin [5].} $k$ hash families map an IP to a bitmap
+position $R$; $2^{\bar R}/\varphi$ is biased at nine-attacker scale.
 
 \section{Batch Pipeline and Storage Design}
 
-\textbf{MapReduce key design.} Flows from one attacker address span two
+\textbf{MapReduce [1] key design.} Flows from one attacker address span two
 days, so the mapper emits the compound key \texttt{src\_ip|date}; the
 reducer folds each key into 1{,}370 records (nine attacker, 1{,}361 benign).
 
-\textbf{Spark ML design.} A \texttt{VectorAssembler} feeds a 50-tree Random
-Forest for the labels; $k$-means ($k=4$, seed 42) clusters the same vectors.
+\textbf{Spark ML [2] design.} A \texttt{VectorAssembler} feeds a 50-tree
+Random Forest [8] for the labels; $k$-means ($k=4$, seed 42) clusters the
+same vectors.
 \textbf{Storage design.} \texttt{DBClient} writes to MongoDB, falling back to
 a local JSON store (13.9~MB) offline.
 
@@ -652,7 +652,7 @@ a local JSON store (13.9~MB) offline.
 \section{Technology Stack}
 
 Table~\ref{tab:stack} lists the stack; everything runs on one machine,
-PySpark in local mode and MongoDB degrading to the JSON fallback.
+PySpark in local mode [9] and MongoDB [10] degrading to the JSON fallback.
 
 \begin{table}[H]
 \centering
@@ -699,7 +699,7 @@ maxima (code in \texttt{simulator.py} / \texttt{flajolet\_martin.py}).
 \section{Graph Analytics and REST API}
 
 The graph builder projects events into a NetworkX \texttt{DiGraph} of
-attacker--host--port interactions with Louvain communities; the Flask API
+attacker--host--port interactions with Louvain communities [6]; the Flask API
 serves Table~\ref{tab:stack}'s endpoints, joining Bloom verdicts, alerts and
 flows per IP.
 
