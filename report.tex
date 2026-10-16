@@ -329,10 +329,10 @@ Table 6.1 & Technology stack & 14\\
 \section{Background}
 
 A large enterprise network produces millions of flow records per hour, but
-classical inspection neither scales nor summarises them. Big Data closes the
-gap: HDFS and MapReduce absorb history [1], machine learning separates normal
-from malicious behaviour [8], and streaming scores each event sub-millisecond
-[3] --- THREVIA's CSC702 toolkit [11].
+classical inspection can neither keep up nor summarise them. Big Data closes
+the gap: HDFS and MapReduce absorb history [1], machine learning separates
+normal from malicious behaviour, and streaming scores every event the moment
+it arrives --- THREVIA's CSC702 toolkit [11].
 
 \section{Problem Statement}
 
@@ -349,7 +349,7 @@ isolation, a probe spread across twenty machines looks harmless on each one.
         extraction.
   \item Train a Spark MLlib Random Forest to label attack types; $k$-means for
         anomalies.
-  \item Maintain a Bloom Filter of malicious IPs for $O(1)$ membership testing.
+  \item Maintain a Bloom Filter of malicious IPs for instant membership checks.
   \item Detect attack-rate spikes per host; one decaying-window alert per
         burst.
   \item Estimate distinct attacker IPs per window with Flajolet--Martin.
@@ -404,18 +404,18 @@ and the gap each one leaves.
   No streaming primitives; paired here with the Bloom/stream layer.\\
 3 & \textbf{Space/time trade-offs in hash coding with allowable
   errors}\newline Bloom, 1970 [3] &
-  Membership in a bit array probed by $k$ hashes: $O(1)$ query, tunable
-  false-positive rate, no false negatives. &
+  Answers ``is this address on the list?'' in constant time, with a small
+  tunable chance of a false alarm but never a missed address. &
   Membership only; the decaying window adds the burst counts used for
   alerts.\\
 4 & \textbf{Maintaining stream statistics over sliding windows}\newline
   Datar et al., 2002 [4] &
-  Sliding-window (DGIM) statistics in $O(\log^2 N)$ memory. &
+  Keeps running statistics over a sliding window in very little memory. &
   Fixed horizons; the exponential counter needs one register per host.\\
 5 & \textbf{Probabilistic counting algorithms for data base
   applications}\newline Flajolet \& Martin, 1985 [5] &
-  Cardinality from trailing zero bits of hashed values in $O(\log n)$
-  memory. &
+  Estimates how many distinct values appeared by hashing them, using very
+  little memory. &
   Unbiased only for large sets; biased at nine attackers.
 \\
 6 & \textbf{Fast unfolding of communities in large networks}\newline
@@ -453,10 +453,9 @@ need full scans; and each source stays in its own silo.
 \section{Proposed System}
 
 THREVIA replaces this with two paths: batch (MapReduce aggregation [1],
-Random Forest [8], $k$-means) and stream (Bloom Filter [3], spike counter
-[4], Flajolet--Martin [5]); results persist in MongoDB as a Louvain graph
-[6] served to
-React over REST.
+Random Forest, $k$-means) and stream (Bloom Filter [3], spike counter,
+Flajolet--Martin [5]); results persist in MongoDB as a Louvain graph served
+to React over REST.
 
 \section{Feasibility Study}
 
@@ -467,29 +466,27 @@ covers trends, alerts, investigation, graph and model health.
 
 \section{Software Requirements}
 
-\begin{enumerate}[itemsep=1pt,topsep=2pt]
-  \item[\textbf{FR1}] Ingest event logs (IP, port, protocol, timestamp,
-        volume, label) in batch into HDFS.
-  \item[\textbf{FR2}] Run MapReduce jobs for per-entity traffic aggregation
-        and feature extraction.
-  \item[\textbf{FR3}] Extract features in PySpark; train an MLlib model to
-        label events by attack type.
-  \item[\textbf{FR4}] Apply $k$-means clustering to flag anomalous behaviour
-        groups.
-  \item[\textbf{FR5}] Maintain a Bloom Filter of malicious IPs for $O(1)$
-        membership testing.
-  \item[\textbf{FR6}] Detect attack-rate spikes per host with a
-        decaying-window counter.
-  \item[\textbf{FR7}] Estimate distinct attacker IPs per window with
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+  \item Load event logs (IP, port, protocol, timestamp, volume, label) into
+        HDFS in batches.
+  \item Summarise traffic per host and extract features with MapReduce jobs.
+  \item Train a Spark MLlib model in PySpark to label events by attack type.
+  \item Group anomalous behaviour with $k$-means clustering.
+  \item Check incoming addresses against a Bloom Filter of known malicious
+        IPs.
+  \item Spot sudden rises in a host's attack rate with a decaying-window
+        counter.
+  \item Count the distinct attacker IPs in each window with
         Flajolet--Martin.
-  \item[\textbf{FR8}] Store processed events in MongoDB.
-  \item[\textbf{FR9}] Build the attacker--host--port graph and run community
-        detection.
-  \item[\textbf{FR10}] Present a dashboard: trends, severity, alerts, graph
-        and model metrics.
-\end{enumerate}
+  \item Store processed events in MongoDB.
+  \item Build the attacker--host--port graph and detect communities in it.
+  \item Show trends, severity, alerts, the graph and model metrics on a
+        dashboard.
+\end{itemize}
 
-Non-functional: bounded local batch, sub-second streaming, sub-5s refresh.
+Non-functional: the whole batch run fits on one machine, the stream path
+answers in well under a second, and the dashboard refreshes every few
+seconds.
 
 %====================================================================
 % CHAPTER 4 — ANALYSIS MODELLING
@@ -595,15 +592,10 @@ Total & 50{,}000 & 100\%\\
 
 \section{Streaming Algorithm Design}
 
-\textbf{Bloom Filter [3].} For $n=100$ IPs and target false-positive probability
-$p=0.01$, the optimal bit-array size is
-{\abovedisplayskip=4pt \belowdisplayskip=4pt
-\begin{equation}
-m = -\,\frac{n \ln p}{(\ln 2)^2} \approx 958 \text{ bits}, \qquad
-k = \frac{m}{n}\ln 2 \approx 6 \text{ hash functions}.
-\end{equation}\par}
-The filter holds the nine threat-intel IPs and answers membership in six
-probes with no false negatives (Table~\ref{tab:streamp}).
+\textbf{Bloom Filter [3].} For 100 watched addresses at a 1\% false-positive
+target that is 958 bits probed by 6 hash functions (Table~\ref{tab:streamp}).
+It holds the nine known-bad IPs and answers every lookup at once; it can
+rarely say yes to an unknown address, but never misses one it holds.
 
 \begin{table}[H]
 \centering
@@ -618,27 +610,31 @@ probes with no false negatives (Table~\ref{tab:streamp}).
 Bloom Filter & $m=958$ bits, $k=6$ hashes ($p=0.01$); 9 reference IPs\\
 Decaying window & $\alpha=0.95$; $\theta=10.0$; horizon $\approx 20$ events;
 rising-edge alerts only\\
-Flajolet--Martin & $k=5,15$ hash families; estimate $2^{\bar R}/\varphi$
-($\varphi=0.77351$)\\
+Flajolet--Martin & 5 and 15 hash families; distinct-IP estimate averaged
+over both\\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Decaying window [4].} An exponentially weighted count
-$R_{i+1} = \alpha R_i + x_i$ ($x_i=1$ if flagged) raises one alert per
-rising-edge crossing of $\theta$.
+\textbf{Decaying window [4].} Each flagged event adds one to a running
+count whose older values fade by 5\% every event; one alert is raised when
+the count first climbs past the threshold, so a burst produces one alert
+rather than hundreds.
 
-\textbf{Flajolet--Martin [5].} $k$ hash families map an IP to a bitmap
-position $R$; $2^{\bar R}/\varphi$ is biased at nine-attacker scale.
+\textbf{Flajolet--Martin [5].} Each IP is hashed to a bit position by several
+hash families; the average position estimates how many distinct IPs
+appeared. At nine attackers the estimate stays biased, which we report
+honestly.
 
 \section{Batch Pipeline and Storage Design}
 
-\textbf{MapReduce [1] key design.} Flows from one attacker address span two
+\textbf{MapReduce key design.} Flows from one attacker address span two
 days, so the mapper emits the compound key \texttt{src\_ip|date}; the
-reducer folds each key into 1{,}370 records (nine attacker, 1{,}361 benign).
+reducer folds each key into one summary record, giving 1{,}370 in all
+(nine attacker, 1{,}361 benign).
 
-\textbf{Spark ML [2] design.} A \texttt{VectorAssembler} feeds a 50-tree
-Random Forest [8] for the labels; $k$-means ($k=4$, seed 42) clusters the
+\textbf{Spark ML design.} A \texttt{VectorAssembler} feeds a 50-tree
+Random Forest for the labels; $k$-means ($k=4$, seed 42) clusters the
 same vectors.
 \textbf{Storage design.} \texttt{DBClient} writes to MongoDB, falling back to
 a local JSON store (13.9~MB) offline.
