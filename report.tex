@@ -445,48 +445,48 @@ and the gap each one leaves.
 
 \section{Existing System and Its Limitations}
 
-A signature-based IDS feeding a centralised SIEM has four limits: logs
-index slower than they arrive, so retention shrinks; signatures miss new
-behaviour while thresholds flood analysts with alerts; windowed questions
-need full scans; and each source stays in its own silo.
+A signature-based IDS in a centralised SIEM has four limits: logs outrun
+their index; signatures only catch known behaviour; old questions need a
+full rescan; and sources stay in silos.
 
 \section{Proposed System}
 
-THREVIA replaces this with two paths: batch (MapReduce aggregation [1],
-Random Forest, $k$-means) and stream (Bloom Filter [3], spike counter,
-Flajolet--Martin [5]); results persist in MongoDB as a Louvain graph served
-to React over REST.
+THREVIA processes the same traffic two ways. The batch path reads records
+offline: a MapReduce job [1] summarises traffic per host, and Spark trains
+a Random Forest to label each event plus a $k$-means clusterer grouping
+similar hosts. The stream path replays the traffic live: a Bloom Filter
+[3] checks IPs against known attackers, a spike counter flags sudden rises
+in attack rate, and a Flajolet--Martin estimator [5] counts distinct
+attackers. Both paths write to MongoDB as an attacker--host--port graph
+served to a React dashboard over REST.
 
 \section{Feasibility Study}
 
-\textbf{Technical:} all components run locally on one machine (Python,
-PySpark, MongoDB/JSON, Flask, React). \textbf{Operational:} the dashboard
-covers trends, alerts, investigation, graph and model health.
-\textbf{Economic:} all dependencies are free and open source --- one laptop.
+\textbf{Technical:} runs on one machine (Python, PySpark, MongoDB, Flask,
+React). \textbf{Operational:} dashboard covers trends, alerts,
+investigation and model health. \textbf{Economic:} all dependencies free
+--- one laptop.
 
 \section{Software Requirements}
 
-\begin{itemize}[itemsep=1pt,topsep=2pt]
+\begin{itemize}[itemsep=0pt,topsep=2pt]
   \item Load event logs (IP, port, protocol, timestamp, volume, label) into
-        HDFS in batches.
+        HDFS.
   \item Summarise traffic per host and extract features with MapReduce jobs.
-  \item Train a Spark MLlib model in PySpark to label events by attack type.
+  \item Train a Spark MLlib model to label events by attack type.
   \item Group anomalous behaviour with $k$-means clustering.
   \item Check incoming addresses against a Bloom Filter of known malicious
         IPs.
-  \item Spot sudden rises in a host's attack rate with a decaying-window
-        counter.
-  \item Count the distinct attacker IPs in each window with
-        Flajolet--Martin.
-  \item Store processed events in MongoDB.
-  \item Build the attacker--host--port graph and detect communities in it.
+  \item Spot sudden rises in a host's attack rate with a decaying counter.
+  \item Count distinct attacker IPs in each window with Flajolet--Martin.
+  \item Store events in MongoDB as an attacker--host--port graph with
+        community detection.
   \item Show trends, severity, alerts, the graph and model metrics on a
         dashboard.
 \end{itemize}
 
-Non-functional: the whole batch run fits on one machine, the stream path
-answers in well under a second, and the dashboard refreshes every few
-seconds.
+Non-functional: single machine, sub-second streaming, dashboard refresh
+every few seconds.
 
 %====================================================================
 % CHAPTER 4 — ANALYSIS MODELLING
@@ -730,15 +730,21 @@ Figure~\ref{fig:uigraph} the Louvain graph.
 \clearpage
 \chapterhead{7}{Conclusion and Future Scope}
 
-THREVIA demonstrates a complete Big Data security-analytics platform in which
-every CSC702 module is a working, measured component: MapReduce aggregation
-and Spark MLlib training; Bloom Filter, decaying-window and Flajolet--Martin
-streaming; NoSQL persistence; graph modelling with community detection; and a
-full web layer. The results validate the design --- 100\% attack-flow
-detection at 0.0000\% true FPR, 725 deduplicated alerts, 98.91\% batch
-accuracy with attackers isolated in clusters of 9, 9 and 4, and a 759-node
-graph in 129 communities. The limits stay explicit: attacker-class F1 is 0.0
-and Flajolet--Martin carries 32--120\% error at cardinality nine.
+THREVIA shows that a single platform can carry data all the way from raw
+network logs to a live analyst dashboard, with every stage of the CSC702
+syllabus built as a working, measured part. On the batch side, MapReduce
+cleans and summarises the traffic before Spark learns to label it, and the
+trained Random Forest correctly classifies 98.91\% of events; the $k$-means
+clustering separately gathers the attackers into three tight groups of 9, 9
+and 4 hosts each, so a human can see who is working together. On the stream
+side, the Bloom Filter flagged all 6{,}936 attack flows without ever
+mistaking a clean address for a malicious one, and the spike counter turned
+the raw flood into 725 meaningful alerts rather than one alert per packet.
+The 759-node interaction graph breaks naturally into 129 communities, which
+makes the attacker-to-host relationships browsable instead of a wall of
+events. The weaknesses are reported plainly too: the model does not yet identify
+the attacker class correctly at all, and the Flajolet--Martin count is
+unreliable when only a handful of attackers are active.
 
 \textbf{Future scope:}
 \begin{itemize}[itemsep=1pt,topsep=2pt]
