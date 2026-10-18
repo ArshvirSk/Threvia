@@ -7,6 +7,15 @@ pandas==2.2.0
 matplotlib==3.8.2
 mmh3==4.1.0
 numpy==1.26.3
+pyarrow==25.0.1
 
 flask==3.0.0
 flask-cors==4.0.0
+
+# Tests (scoring, PageRank math, join correctness, leakage guards)
+pytest==8.3.4
+
+# SHAP explanations (TreeExplainer on the sklearn surrogate). shap pulls
+# numba, so it is pinned here against numpy 1.26; explanations/ degrades
+# gracefully if it is missing.
+shap==0.44.1

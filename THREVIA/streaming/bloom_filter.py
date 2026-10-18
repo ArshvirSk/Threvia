@@ -8,14 +8,19 @@ except ImportError:
     import hashlib
 
 class BloomFilter:
-    def __init__(self, items_count, fp_prob):
+    def __init__(self, items_count, fp_prob, size=None, hash_count=None):
         """
         items_count: expected number of items to store
         fp_prob: false positive probability
+        size / hash_count: optional explicit m and k, used by the benchmark to
+            sweep configurations that do not follow the optimal m/k formulas.
         """
         self.fp_prob = fp_prob
-        self.size = self.get_size(items_count, fp_prob)
-        self.hash_count = self.get_hash_count(self.size, items_count)
+        self.size = int(size) if size is not None else self.get_size(items_count, fp_prob)
+        if hash_count is not None:
+            self.hash_count = max(1, int(hash_count))
+        else:
+            self.hash_count = max(1, self.get_hash_count(self.size, items_count))
         self.bit_array = [False] * self.size
         
     def add(self, item):
@@ -40,11 +45,17 @@ class BloomFilter:
             h = hashlib.md5(f"{seed}_{item}".encode())
             return int(h.hexdigest(), 16)
 
+    def theoretical_fp_rate(self, inserted: int) -> float:
+        """(1 - e^(-k*n/m))^k, the bound the benchmark compares against."""
+        if self.size <= 0:
+            return 1.0
+        return (1 - math.exp(-self.hash_count * inserted / self.size)) ** self.hash_count
+
     @classmethod
     def get_size(cls, n, p):
         # m = -(n * lg(p)) / (lg(2)^2)
         m = -(n * math.log(p))/(math.log(2)**2)
-        return int(m)
+        return max(1, int(m))
 
     @classmethod
     def get_hash_count(cls, m, n):
