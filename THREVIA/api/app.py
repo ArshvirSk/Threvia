@@ -8,25 +8,18 @@ sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from storage.db_client import DBClient
 from graph.graph_analytics import get_graph_data_for_ui
 from streaming.bloom_filter import load_bloom_filter, HAS_MMH3
-import numpy as np
+from api.insights import insights_bp, investigate_extras
+from common.io_utils import read_artifact
+from evaluation.incidents import build_alerts, group_incidents, summarize
+from evaluation import classifier_metrics
 from datetime import datetime as dt
-from sklearn.ensemble import RandomForestClassifier
-from sklearn.cluster import KMeans
-from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, f1_score, silhouette_score
 app = Flask(__name__)
 CORS(app)
+app.register_blueprint(insights_bp)
 
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_SPIKE_THRESHOLD = 10.0  # keep in sync with streaming/simulator.py
-
-
-def load_alerts_file():
-    alerts_path = os.path.join(BASE_DIR, "data", "processed", "alerts.json")
-    if os.path.exists(alerts_path):
-        with open(alerts_path, "r") as f:
-            return json.load(f)
-    return []
+_GRAPH_CACHE = {}
 
 
 def parse_filters():
@@ -55,31 +48,36 @@ def apply_filters(events, attack_types, start, end):
     return filtered
 
 
-def compute_live_alerts(events, threshold):
-    sorted_events = sorted(events, key=lambda e: e.get('timestamp', ''))
-    alerts = []
-    was_above = {}
-    for e in sorted_events:
-        rate = e.get('attack_rate')
-        if rate is None:
-            continue
-        src_ip = e.get('src_ip')
-        crossed_now = rate > threshold
-        prev = was_above.get(src_ip, False)
-        if crossed_now and not prev:
-            attack_type = e.get('attack_type', 'BENIGN')
-            severity = "HIGH" if rate > threshold * 2 else "MEDIUM"
-            label_note = f" [{attack_type}]" if attack_type != 'BENIGN' else ""
-            alerts.append({
-                "src_ip": src_ip,
-                "ip": src_ip,
-                "rate": round(rate, 2),
-                "time": e.get('timestamp'),
-                "severity": severity,
-                "message": f"Attack rate spike ({rate:.1f}) detected from {src_ip}{label_note}"
-            })
-        was_above[src_ip] = crossed_now
-    return alerts
+def compute_live_alerts(events, threshold, communities=None):
+    """Rising-edge alerts with host-relative severity tiers.
+
+    The old branch labelled everything just above threshold as MEDIUM. The
+    shared evaluation helper uses each burst's peak against global alert P90/P99
+    and the host's own P90, with a Bloom flag escalating the top tier.
+    """
+    return build_alerts(events, threshold, communities or {})
+
+
+def community_map():
+    """Source IP -> community id, cached for a minute.
+
+    The id comes from the latest scored window, the same source the incident
+    artifact uses, so the live grouping and the stored grouping agree.
+    """
+    import time
+
+    global _GRAPH_CACHE
+    now = time.time()
+    if _GRAPH_CACHE.get("at", 0) > now - 60:
+        return _GRAPH_CACHE.get("map", {})
+    try:
+        from api.insights import latest_communities
+
+        mapping = latest_communities()
+    except Exception:
+        mapping = {}
+    _GRAPH_CACHE = {"at": now, "map": mapping}
+    return mapping
 
 
 @app.route('/api/metrics', methods=['GET'])
@@ -131,17 +129,30 @@ def get_timeseries():
 @app.route('/api/alerts', methods=['GET'])
 def get_alerts():
     attack_types, start, end, threshold = parse_filters()
-    has_query = bool(request.args)
-    if not has_query:
-        alerts = load_alerts_file()
-    else:
-        db = DBClient(use_mongo=False)
-        events = db.get_all_events()
-        events = apply_filters(events, attack_types, start, end)
-        alerts = compute_live_alerts(events, threshold)
+    db = DBClient(use_mongo=False)
+    events = db.get_all_events()
+    events = apply_filters(events, attack_types, start, end)
+    alerts = compute_live_alerts(events, threshold, community_map())
 
-    sorted_alerts = sorted(alerts, key=lambda x: x.get('time', ''), reverse=True)[:20]
+    sorted_alerts = sorted(alerts, key=lambda x: x.get('time', ''), reverse=True)
     return jsonify(sorted_alerts)
+
+
+@app.route('/api/incidents', methods=['GET'])
+def get_incidents():
+    """Group current-threshold alerts into incidents for the Alerts page."""
+    attack_types, start, end, threshold = parse_filters()
+    db = DBClient(use_mongo=False)
+    events = db.get_all_events()
+    events = apply_filters(events, attack_types, start, end)
+    alerts = compute_live_alerts(events, threshold, community_map())
+    incidents = group_incidents(alerts)
+    return jsonify({
+        "available": True,
+        "threshold": threshold,
+        "summary": summarize(alerts, incidents),
+        "incidents": incidents,
+    })
 
 
 @app.route('/api/investigate', methods=['GET'])
@@ -194,7 +205,7 @@ def investigate_ip():
 
     recent_events = sorted(ip_events, key=lambda e: e.get('timestamp', ''), reverse=True)[:50]
 
-    return jsonify({
+    payload = {
         "ip": ip,
         "found": len(ip_events) > 0,
         "is_known_bad": is_known_bad,
@@ -204,7 +215,12 @@ def investigate_ip():
         "max_attack_rate_seen": round(max_rate, 2),
         "aggregated_record": agg_record,
         "recent_events": recent_events
-    })
+    }
+    # Risk timeline, PageRank, threat-intel join and SHAP explanations all
+    # come from precomputed artifacts. Missing artifacts produce
+    # {"available": false} blocks, never invented values.
+    payload.update(investigate_extras(ip))
+    return jsonify(payload)
 
 
 @app.route('/api/graph', methods=['GET'])
@@ -214,10 +230,6 @@ def get_graph():
         return jsonify(data)
     except Exception as e:
         return jsonify({"error": str(e)}), 500
-FEATURE_COLS = ["total_bytes_sent", "total_bytes_recv", "total_duration",
-                "connection_count", "avg_bytes_sent", "avg_bytes_recv"]
-
-
 def load_aggregated_features():
     agg_path = os.path.join(BASE_DIR, "data", "processed", "aggregated_features.json")
     records = []
@@ -236,6 +248,11 @@ def load_aggregated_features():
 
 @app.route('/api/model', methods=['GET'])
 def get_model_metrics():
+    artifact = read_artifact("eval/classifier_metrics.json")
+    if artifact:
+        payload = {k: v for k, v in artifact.items() if k != "meta"}
+        payload["generated_at"] = artifact.get("meta", {}).get("generated_at")
+        return jsonify(payload)
     metrics_path = os.path.join(BASE_DIR, "data", "processed", "model_metrics.json")
     if os.path.exists(metrics_path):
         with open(metrics_path, 'r') as f:
@@ -245,62 +262,33 @@ def get_model_metrics():
 
 @app.route('/api/train', methods=['POST'])
 def train_model():
-    """
-    Lightweight in-app retrain using scikit-learn on the already-aggregated
-    per-(src_ip, date) features. This mirrors the RandomForest + KMeans
-    approach in batch/spark_ml.py so the web app has a real, fast "Train
-    Model" action -- spinning an actual Spark job per HTTP request isn't
-    practical, so batch/spark_ml.py remains the documented distributed
-    training path for the report, and this endpoint is the interactive demo.
+    """Retrain the interactive per-IP classifier on the temporal split.
+
+    The model is still a lightweight scikit-learn pass over the aggregated
+    features (a Spark job per HTTP request is not practical), but it now uses
+    the same Mon-Wed / Thu-Fri split as the rest of the project and writes the
+    full confusion matrix and per-class metrics into an artifact.
     """
     records = load_aggregated_features()
     if len(records) < 10:
         return jsonify({"error": "Not enough aggregated data. Run the batch pipeline first."}), 400
-
-    X = np.array([[r.get(c, 0) or 0 for c in FEATURE_COLS] for r in records])
-    y = np.array([r.get('is_attacker', 0) for r in records])
-
-    result = {"trained": True, "sample_count": len(records)}
-
-    if len(set(y)) > 1:
-        X_train, X_test, y_train, y_test = train_test_split(
-            X, y, test_size=0.2, random_state=42, stratify=y
-        )
-        clf = RandomForestClassifier(n_estimators=50, random_state=42)
-        clf.fit(X_train, y_train)
-        preds = clf.predict(X_test)
-        result["accuracy"] = round(accuracy_score(y_test, preds), 4)
-        result["f1_score"] = round(f1_score(y_test, preds, zero_division=0), 4)
-        result["feature_importance"] = {
-            FEATURE_COLS[i]: round(float(imp), 4) for i, imp in enumerate(clf.feature_importances_)
-        }
-    else:
-        result["accuracy"] = None
-        result["f1_score"] = None
-        result["note"] = "Only one class present in labels; skipping classification metrics."
-
-    k = min(4, len(records))
-    if k >= 2:
-        km = KMeans(n_clusters=k, random_state=42, n_init=10)
-        cluster_labels = km.fit_predict(X)
-        if len(set(cluster_labels)) > 1:
-            result["silhouette_score"] = round(float(silhouette_score(X, cluster_labels)), 4)
-        else:
-            result["silhouette_score"] = None
-        cluster_counts = {}
-        for c in cluster_labels:
-            cluster_counts[int(c)] = cluster_counts.get(int(c), 0) + 1
-        result["cluster_counts"] = cluster_counts
-        result["k"] = k
-
-    result["trained_at"] = dt.utcnow().isoformat()
+    try:
+        result = classifier_metrics.compute(records)
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
 
     metrics_path = os.path.join(BASE_DIR, "data", "processed", "model_metrics.json")
     with open(metrics_path, "w") as f:
-        json.dump(result, f)
+        json.dump(result, f, indent=2)
 
+    # Keep the dashboard read path artifact-first, even when the user retrains
+    # from the browser rather than running the evaluation job.
+    classifier_metrics.write(records)
+    result["trained_at"] = dt.utcnow().isoformat()
     return jsonify(result)
 
 
 if __name__ == '__main__':
-    app.run(port=5001, debug=True)
+    # debug is opt-in: the auto-reloader keeps a second process alive, which
+    # makes the demo server hard to stop cleanly from a run script.
+    app.run(port=5001, debug=os.environ.get('FLASK_DEBUG') == '1')
