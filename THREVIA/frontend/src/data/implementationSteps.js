@@ -119,6 +119,64 @@ const implementationSteps = [
       "Replaces R plots with interactive web equivalents",
       "Utilizes bar charts, time-series, and graph visualizations"
     ]
+  },
+  {
+    id: 13,
+    title: "risk/ — learned risk score",
+    moduleLabel: "Module 5 — Real-Time Big Data Models",
+    description: [
+      "Builds a host x 5-minute window feature table from graph, cluster and stream signals",
+      "Trains a class-weighted Spark MLlib RandomForest with a Mon-Wed / Thu / Fri temporal split",
+      "Compares against a hand-weighted heuristic and logistic regression; writes precision@k, ROC-AUC and calibration"
+    ]
+  },
+  {
+    id: 14,
+    title: "mapreduce/ — PageRank and relational algebra",
+    moduleLabel: "Module 2 — Hadoop HDFS and MapReduce",
+    description: [
+      "Runs PageRank as repeated map-reduce matrix-vector multiplication with damping and dangling-node handling",
+      "Validates the result against networkx.pagerank (max absolute difference < 1e-4)",
+      "Implements reduce-side join, selection, projection and set operations, each checked against pandas"
+    ]
+  },
+  {
+    id: 15,
+    title: "recommender/ — tried, no gain",
+    moduleLabel: "Module 5 — Real-Time Big Data Models",
+    description: [
+      "ALS was tried on the host x attack-type matrix but hit@3 was 0.0 versus popularity and content baselines, so it is not shown in the UI or API; the training code remains for reproducibility"
+    ]
+  },
+  {
+    id: 16,
+    title: "storage/ — polyglot persistence",
+    moduleLabel: "Module 3 — NoSQL",
+    description: [
+      "Redis for cached scores and counters, Cassandra for (host, day) timelines, MongoDB for documents",
+      "Falls back to local JSON/JSONL files when Docker services are absent, and reports which backend is live",
+      "Documents partition-key and shared-nothing choices in docs/storage.md"
+    ]
+  },
+  {
+    id: 17,
+    title: "explanations/ — SHAP",
+    moduleLabel: "Module 6 — Data Analytics with R",
+    description: [
+      "Explains high-risk windows with TreeSHAP on a scikit-learn surrogate trained on identical features",
+      "Records the surrogate method and its hard-label agreement with the Spark predictions",
+      "Shows the top-5 contributions on Investigate; classifier SHAP appears on Model Insights"
+    ]
+  },
+  {
+    id: 18,
+    title: "benchmarks/ — measured evidence",
+    moduleLabel: "Module 4 — Mining Data Streams",
+    description: [
+      "Compares Bloom false positives to the theoretical bound; reports DGIM error and bucket memory",
+      "Measures FM error on real windows and a synthetic 100k-10M stream",
+      "Times pandas vs Hadoop Streaming vs PySpark from 60k to 2.8M rows and records machine info"
+    ]
   }
 ];
 

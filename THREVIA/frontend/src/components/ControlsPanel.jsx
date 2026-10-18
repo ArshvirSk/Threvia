@@ -1,14 +1,6 @@
 import React from 'react';
 import { SlidersHorizontal, RotateCcw } from 'lucide-react';
-
-const ATTACK_TYPES = ['BENIGN', 'DoS', 'PortScan', 'Botnet'];
-
-const DEFAULT_FILTERS = {
-  attackTypes: [...ATTACK_TYPES],
-  start: '',
-  end: '',
-  threshold: 10
-};
+import { ATTACK_TYPES, DEFAULT_FILTERS } from '../context/FiltersContext';
 
 const ControlsPanel = ({ filters, onChange }) => {
   const toggleType = (type) => {

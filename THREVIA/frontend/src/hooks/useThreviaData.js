@@ -9,6 +9,7 @@ export default function useThreviaData() {
   const [metrics, setMetrics] = useState(null);
   const [timeseries, setTimeseries] = useState(null);
   const [alerts, setAlerts] = useState(null);
+  const [incidents, setIncidents] = useState(null);
   const [graphData, setGraphData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -26,15 +27,17 @@ export default function useThreviaData() {
   const fetchData = useCallback(async () => {
     try {
       const query = buildQuery();
-      const [metricsRes, tsRes, alertsRes, graphRes] = await Promise.all([
+      const [metricsRes, tsRes, alertsRes, incidentsRes, graphRes] = await Promise.all([
         fetch(`${API_BASE}/api/metrics?${query}`),
         fetch(`${API_BASE}/api/timeseries?${query}`),
         fetch(`${API_BASE}/api/alerts?${query}`),
+        fetch(`${API_BASE}/api/incidents?${query}`),
         fetch(`${API_BASE}/api/graph`)
       ]);
       setMetrics(await metricsRes.json());
       setTimeseries(await tsRes.json());
       setAlerts(await alertsRes.json());
+      setIncidents(await incidentsRes.json());
       setGraphData(await graphRes.json());
     } catch (err) {
       console.error('Error fetching THREVIA data:', err);
@@ -49,5 +52,5 @@ export default function useThreviaData() {
     return () => clearInterval(interval);
   }, [fetchData]);
 
-  return { metrics, timeseries, alerts, graphData, loading };
+  return { metrics, timeseries, alerts, incidents, graphData, loading };
 }

@@ -1,6 +1,10 @@
 import React, { createContext, useContext, useState } from 'react';
 
-export const ATTACK_TYPES = ['BENIGN', 'DoS', 'PortScan', 'Botnet'];
+// Keep in sync with risk/config.py ATTACK_TYPES (all classes produced by
+// convert_cicids.py), so the filter never hides a class the pipeline scores.
+export const ATTACK_TYPES = [
+  'BENIGN', 'DoS', 'DDoS', 'PortScan', 'BruteForce', 'WebAttack', 'Botnet', 'Infiltration',
+];
 export const DEFAULT_FILTERS = {
   attackTypes: [...ATTACK_TYPES],
   start: '',

@@ -24,7 +24,7 @@ const MetricsCards = ({ metrics }) => {
 
       <div className="glass-panel metric-card">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span className="metric-title">Known Bad IPs (Bloom)</span>
+          <span className="metric-title">Known-Bad Flow Hits (Bloom)</span>
           <ShieldAlert size={20} color="var(--accent-warning)" />
         </div>
         <span className="metric-value">{metrics.known_bad_hits.toLocaleString()}</span>
