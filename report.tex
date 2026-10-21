@@ -199,25 +199,29 @@ Security Operations Centres generate far more event data per second than any
 single server can inspect, so modern cyber-defence is naturally a Big Data
 problem. THREVIA, the platform built for this mini project, analyses network
 traffic with two complementary pipelines that together exercise the CSC702
-syllabus. The \emph{batch path} ingests 50{,}000 flow records derived from the
-CICIDS2017 benchmark (11.4~MB of JSON), aggregates them per source IP and day
-with a Hadoop-style MapReduce job, and trains a Spark MLlib Random Forest
-classifier (98.91\% accuracy) together with a $k$-means clusterer
-(silhouette 0.9919, $k=4$) over 1{,}370 engineered feature records. The
-\emph{stream path} replays the same traffic as a live event stream and applies
-three sub-second streaming algorithms: a Bloom Filter of threat-intelligence
-IPs that flags every attack flow (6{,}936 of 6{,}936, 100\%) with a measured
-false-positive rate of 0.0000\% on never-listed addresses; a decaying-window
-spike counter that converts raw bursts into 725 deduplicated rising-edge
-alerts; and a Flajolet--Martin distinct-count estimator whose accuracy
-limitations at very small cardinalities are reported honestly. Aggregated
-evidence is stored in MongoDB (with a local JSON fallback), projected into a
-759-node, 1{,}154-edge interaction graph whose Louvain community detection
-surfaces 129 behavioural groups, and served through a Flask REST API to a
-React dashboard with Overview, Alerts, Investigate, Network and Model views.
-The report documents the analysis, design, implementation and measured
-validation of every component, and discusses the imbalanced-label and
-small-cardinality limitations observed in practice.
+syllabus. The \emph{batch path} ingests 60{,}000 flow records derived from the
+CICIDS2017 benchmark (13.7~MB of JSON, five capture days), aggregates them per
+source IP and day with a Hadoop-style MapReduce job (3{,}372 feature records),
+and trains a Spark MLlib Random Forest with a temporal Mon--Wed / Thu--Fri
+split (99.05\% accuracy, ROC-AUC 0.817) plus a $k$-means clusterer
+(silhouette 0.633, $k=4$). The \emph{stream path} replays the same traffic
+live through three streaming algorithms: a Bloom Filter of nine
+threat-intelligence IPs whose measured false-positive rate (1.06\%) tracks its
+theoretical bound (1.01\%) with no false negatives; a decaying-window spike
+counter that converts raw bursts into 471 deduplicated rising-edge alerts,
+grouped into 53 incidents; and a Flajolet--Martin distinct-count estimator
+whose large error on small windows is reported honestly. A learned per-host
+risk score (34 features, three candidate models) reaches PR-AUC 0.804 on an
+unseen day, and an evaluation suite measures calibration, early-warning lead
+time and detector complementarity while five benchmark scripts measure the
+streaming error bounds and pandas vs Hadoop Streaming vs PySpark
+scalability up to 2.8M rows. Evidence is stored through a polyglot
+abstraction with local fallbacks, projected into an attacker--host interaction
+graph with Louvain communities, and served by a Flask REST API to a React
+dashboard with seven views. The report documents the analysis, design,
+implementation and measured validation of every component, and reports the
+attacker-class imbalance, weak lead time and small-cardinality limitations
+observed in practice.
 
 %====================================================================
 % CONTENTS (per BDA template pages 5-6)
@@ -259,16 +263,18 @@ small-cardinality limitations observed in practice.
  & \quad 5.1 System Architecture & 12\\
  & \quad 5.2 Dataset Design & 12\\
  & \quad 5.3 Streaming Algorithm Design & 13\\
- & \quad 5.4 Batch Pipeline and Storage Design & 13\\
-6 & Implementation & 14\\
- & \quad 6.1 Technology Stack & 14\\
- & \quad 6.2 Batch Pipeline Implementation & 14\\
- & \quad 6.3 Streaming Detection Implementation & 14\\
- & \quad 6.4 Graph Analytics and REST API & 15\\
- & \quad 6.5 Dashboard Output Screenshots & 15\\
-7 & Conclusion and Future Scope & 17\\
- & References & 18\\
- & Acknowledgements & 19\\
+ & \quad 5.4 Batch Pipeline and Storage Design & 14\\
+6 & Implementation & 15\\
+ & \quad 6.1 Technology Stack & 15\\
+ & \quad 6.2 Batch Pipeline Implementation & 15\\
+ & \quad 6.3 Streaming Detection Implementation & 16\\
+ & \quad 6.4 Graph Analytics, PageRank and REST API & 16\\
+ & \quad 6.5 Risk Scoring and Explainability & 17\\
+ & \quad 6.6 Evaluation and Benchmarks & 17\\
+ & \quad 6.7 Dashboard Output Screenshots & 18\\
+7 & Conclusion and Future Scope & 20\\
+ & References & 21\\
+ & Acknowledgements & 22\\
 \end{tabular}}
 \end{center}
 
@@ -292,9 +298,9 @@ Figure 4.2 & Level-1 data flow diagram of the two pipelines & 10\\
 Figure 4.3 & Activity diagram of the per-event streaming flow & 11\\
 Figure 5.1 & Overall system architecture: batch path and stream path & 12\\
 Figure 5.2 & Class distribution of the derived stream dataset & 13\\
-Figure 6.1 & Dashboard Overview page with live metrics and charts & 15\\
-Figure 6.2 & Alerts page listing deduplicated spike alerts & 16\\
-Figure 6.3 & Network page: interaction graph and communities & 16\\
+Figure 6.1 & Dashboard Overview page with live metrics and charts & 18\\
+Figure 6.2 & Alerts page listing deduplicated spike alerts & 19\\
+Figure 6.3 & Network page: interaction graph and communities & 19\\
 \end{tabular}}
 \end{flushleft}
 
@@ -314,9 +320,10 @@ Figure 6.3 & Network page: interaction graph and communities & 16\\
 \textbf{Table No.} & \textbf{Caption} & \textbf{Page No.}\\
 \midrule
 Table 2.1 & Review of related literature & 8\\
-Table 5.1 & Composition of the derived stream dataset & 12\\
+Table 5.1 & Composition of the derived stream dataset & 13\\
 Table 5.2 & Streaming algorithm parameters & 13\\
-Table 6.1 & Technology stack & 14\\
+Table 6.1 & Technology stack & 15\\
+Table 6.2 & Risk models on the held-out Friday test & 17\\
 \end{tabular}}
 \end{flushleft}
 
@@ -326,21 +333,15 @@ Table 6.1 & Technology stack & 14\\
 \clearpage
 \chapterhead{1}{Introduction}
 
-\section{Background}
+\section{Background}A busy enterprise network produces millions of flow records per hour.
+Big Data closes the gap: HDFS and MapReduce absorb history [1], machine
+learning separates normal from malicious behaviour, and streaming scores
+every event the moment it arrives [11].
 
-A large enterprise network produces millions of flow records per hour, but
-classical inspection can neither keep up nor summarise them. Big Data closes
-the gap: HDFS and MapReduce absorb history [1], machine learning separates
-normal from malicious behaviour, and streaming scores every event the moment
-it arrives --- THREVIA's CSC702 toolkit [11].
-
-\section{Problem Statement}
-
-Millions of flow records leave a busy campus network every hour --- firewall
+\section{Problem Statement}Millions of flow records leave a campus network every hour --- firewall
 hits, IDS alerts, NetFlow exports --- and one server cannot read them in
-time: by the time a query finishes, the attack is over. Signature rules
-only catch what somebody already wrote down, and because each host logs in
-isolation, a probe spread across twenty machines looks harmless on each one.
+time. Signatures only catch known behaviour, and hosts logging in isolation
+make a twenty-machine probe look harmless.
 
 \section{Objectives of the Project}
 
@@ -348,23 +349,25 @@ isolation, a probe spread across twenty machines looks harmless on each one.
   \item Ingest logs in batch; MapReduce per-entity aggregation and feature
         extraction.
   \item Train a Spark MLlib Random Forest to label attack types; $k$-means for
-        anomalies.
-  \item Maintain a Bloom Filter of malicious IPs for instant membership checks.
-  \item Detect attack-rate spikes per host; one decaying-window alert per
-        burst.
-  \item Estimate distinct attacker IPs per window with Flajolet--Martin.
-  \item Store events in MongoDB; build the interaction graph with Louvain
-        detection.
-  \item Present a dashboard: trends, alerts, IP investigation, graph and model
-        metrics.
+        anomalies.  \item Maintain a Bloom Filter of malicious IPs; detect attack-rate spikes per
+        host with one decaying-window alert per burst; estimate distinct
+        attacker IPs with Flajolet--Martin.
+  \item Store events in a polyglot NoSQL layer; build Louvain graphs and
+        PageRank.
+  \item Learn a per-host risk score for the next window; explain flagged
+        hosts with SHAP.
+  \item Evaluate detectors on a temporal hold-out; benchmark the streaming
+        and Spark engines.
+  \item Present a dashboard: trends, alerts, investigation, graph, risk
+        radar and benchmarks.
 \end{enumerate}
 
 \section{Scope of the Project}
 
-\textbf{In scope:} 50{,}000-event CICIDS2017 data; batch path (MapReduce,
-RF, $k$-means); stream path (Bloom, decaying window, FM); MongoDB/JSON;
-Louvain graphs; dashboard. \textbf{Out of scope:} deep packet inspection,
-encrypted traffic, multi-node deployment.
+\textbf{In scope:} 60{,}000-event CICIDS2017 data; batch and stream paths
+(MapReduce, Spark, Bloom, DGIM, FM); learned risk score; temporal evaluation
+and benchmarks; polyglot store, PageRank graphs, dashboard. \textbf{Out of
+scope:} packet inspection, encrypted traffic, multi-node deployment.
 
 \section{Report Organization}
 
@@ -422,7 +425,8 @@ and the gap each one leaves.
   Blondel et al., 2008 [6] &
   Louvain greedily maximises modularity to extract communities in
   near-linear time. &
-  Offline graphs; THREVIA feeds it a live attacker--host--port graph.\\
+  Offline graphs; THREVIA feeds it a live attacker--host graph and
+  snapshot PageRank features.\\
 7 & \textbf{Toward generating a new intrusion detection
   dataset}\newline Sharafaldin et al., 2018 [7] &
   CICIDS2017: labelled flow corpus, the de-facto benchmark for ML
@@ -457,36 +461,34 @@ a Random Forest to label each event plus a $k$-means clusterer grouping
 similar hosts. The stream path replays the traffic live: a Bloom Filter
 [3] checks IPs against known attackers, a spike counter flags sudden rises
 in attack rate, and a Flajolet--Martin estimator [5] counts distinct
-attackers. Both paths write to MongoDB as an attacker--host--port graph
-served to a React dashboard over REST.
+attackers. Both paths write to a polyglot store (MongoDB with a local JSON
+fallback) that also feeds a learned per-host riskscore and a temporal evaluation suite; the dashboard serves the graph,
+alerts and metrics.
 
 \section{Feasibility Study}
 
-\textbf{Technical:} runs on one machine (Python, PySpark, MongoDB, Flask,
-React). \textbf{Operational:} dashboard covers trends, alerts,
+\textbf{Technical:} one machine (Python, PySpark, MongoDB, Flask, React). \textbf{Operational:} dashboard covers trends, alerts,
 investigation and model health. \textbf{Economic:} all dependencies free
---- one laptop.
+--- one laptop. Non-functional: single machine, sub-second streaming,
+dashboard refresh every few seconds.
 
 \section{Software Requirements}
 
 \begin{itemize}[itemsep=0pt,topsep=2pt]
-  \item Load event logs (IP, port, protocol, timestamp, volume, label) into
-        HDFS.
-  \item Summarise traffic per host and extract features with MapReduce jobs.
-  \item Train a Spark MLlib model to label events by attack type.
-  \item Group anomalous behaviour with $k$-means clustering.
-  \item Check incoming addresses against a Bloom Filter of known malicious
-        IPs.
-  \item Spot sudden rises in a host's attack rate with a decaying counter.
-  \item Count distinct attacker IPs in each window with Flajolet--Martin.
-  \item Store events in MongoDB as an attacker--host--port graph with
-        community detection.
+  \item Load logs into HDFS; summarise per host and extract features with
+        MapReduce jobs.
+  \item Train a Spark MLlib model to label events; group anomalies with
+        $k$-means clustering.
+  \item Check addresses against a Bloom Filter; spot attack-rate spikes with
+        a decaying counter; count windowed attacks with DGIM and distinct
+        attackers with Flajolet--Martin.
+  \item Score every host for the next window with a learned risk model
+        (explained with SHAP).
+  \item Validate detectors on a temporal hold-out; benchmark the engines.
+  \item Store events in a polyglot NoSQL layer as an attacker--host graph.
   \item Show trends, severity, alerts, the graph and model metrics on a
         dashboard.
 \end{itemize}
-
-Non-functional: single machine, sub-second streaming, dashboard refresh
-every few seconds.
 
 %====================================================================
 % CHAPTER 4 — ANALYSIS MODELLING
@@ -506,7 +508,8 @@ threshold.
 Figure~\ref{fig:dfd} splits raw records into a batch path (HDFS
 $\rightarrow$ MapReduce $\rightarrow$ Spark) and a stream path (Bloom Filter
 $\rightarrow$ spike counter $\rightarrow$ Flajolet--Martin); both converge
-in the NoSQL store behind API and dashboard.
+in the NoSQL store behind API and dashboard, and the store additionally feeds
+the risk model, PageRank and evaluation jobs.
 
 % Two diagrams per page, stacked vertically, sized for legibility.
 \begin{figure}[H]
@@ -547,7 +550,8 @@ alert deduplication, persistence and dashboard push.
 Figure~\ref{fig:arch} depicts the architecture: the batch path converts
 CICIDS2017 CSVs to JSON, aggregates with MapReduce and trains Spark models;
 the stream path replays records through the streaming algorithms; both feed
-the NoSQL layer behind Flask (5001) and the React dashboard.
+the polyglot store, which also feeds the learned risk scorer, the evaluation
+jobs and the Benchmarks page behind Flask (5001) and the React dashboard.
 
 \begin{figure}[H]
   \centering
@@ -558,10 +562,11 @@ the NoSQL layer behind Flask (5001) and the React dashboard.
 
 \section{Dataset Design}
 
-The corpus derives from three CICIDS2017 [7] captures (5 and 7 July 2017):
-50{,}000 JSON flow events (11.4~MB). Table~\ref{tab:dataset} gives the
-composition; Figure~\ref{fig:attackdist} visualises the benign majority
-(86.1\%). Labels normalise to BENIGN, DoS variants, PortScan and Botnet.
+The corpus derives from five CICIDS2017 [7] capture days (3--7 July 2017):
+60{,}000 JSON flow events (13.7~MB). Table~\ref{tab:dataset} gives the
+composition; Figure~\ref{fig:attackdist} visualises the near-balanced mix:
+50.1\% benign traffic against seven attack classes, so unlike typical IDS
+corpora the majority class is not overwhelming.
 
 \begin{table}[H]
 \centering
@@ -573,12 +578,16 @@ composition; Figure~\ref{fig:attackdist} visualises the benign majority
 \toprule
 \textbf{Class} & \textbf{Events} & \textbf{Share}\\
 \midrule
-BENIGN & 43{,}064 & 86.1\%\\
-DoS & 2{,}500 & 5.0\%\\
-PortScan & 2{,}500 & 5.0\%\\
-Botnet & 1{,}936 & 3.9\%\\
+BENIGN & 30{,}065 & 50.1\%\\
+DoS & 7{,}000 & 11.7\%\\
+PortScan & 7{,}000 & 11.7\%\\
+DDoS & 7{,}000 & 11.7\%\\
+BruteForce & 5{,}000 & 8.3\%\\
+WebAttack & 2{,}000 & 3.3\%\\
+Botnet & 1{,}900 & 3.2\%\\
+Infiltration & 35 & 0.1\%\\
 \midrule
-Total & 50{,}000 & 100\%\\
+Total & 60{,}000 & 100\%\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -595,7 +604,11 @@ Total & 50{,}000 & 100\%\\
 \textbf{Bloom Filter [3].} For 100 watched addresses at a 1\% false-positive
 target that is 958 bits probed by 6 hash functions (Table~\ref{tab:streamp}).
 It holds the nine known-bad IPs and answers every lookup at once; it can
-rarely say yes to an unknown address, but never misses one it holds.
+rarely say yes to an unknown address, but never misses one it holds. The
+benchmark sweep over eleven configurations (1{,}000--10{,}000 inserted items
+at 1\% and 5\% targets) measured empirical rates within half a percentage
+point of the theoretical bound --- 1.06\% against 1.01\% for 1{,}000 items at
+the 1\% target --- with zero false negatives everywhere.
 
 \begin{table}[H]
 \centering
@@ -610,8 +623,10 @@ rarely say yes to an unknown address, but never misses one it holds.
 Bloom Filter & $m=958$ bits, $k=6$ hashes ($p=0.01$); 9 reference IPs\\
 Decaying window & $\alpha=0.95$; $\theta=10.0$; horizon $\approx 20$ events;
 rising-edge alerts only\\
-Flajolet--Martin & 5 and 15 hash families; distinct-IP estimate averaged
-over both\\
+DGIM & windows of 64--4096 events; $\approx\log_2 W$ buckets; 50\% error
+bound; feeds the risk model's stream features\\
+Flajolet--Martin & 15 hash families in the live path; the benchmark sweeps
+8/16/32 hashes\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -621,23 +636,34 @@ count whose older values fade by 5\% every event; one alert is raised when
 the count first climbs past the threshold, so a burst produces one alert
 rather than hundreds.
 
+\textbf{DGIM [4].} A second counter stores the number of attack events in
+the last $W$ events of each host as $\approx\log_2 W$ buckets. Replaying the
+corpus at $W=64$ to $4096$ gives mean relative errors of 0.124--0.131 against
+the exact count, with no violation of the 50\% error bound in any sampled
+window; the same counts and their slope feed the risk model's stream features.
+
 \textbf{Flajolet--Martin [5].} Each IP is hashed to a bit position by several
 hash families; the average position estimates how many distinct IPs
 appeared. At nine attackers the estimate stays biased, which we report
-honestly.
+honestly: on real five-minute windows the best configuration still has 64\%
+mean relative error, while a synthetic 100k $\rightarrow$ 10M distinct-item
+curve falls from 69\% to 8\% --- the large-cardinality regime FM is designed
+for, clearly labelled as synthetic.
 
 \section{Batch Pipeline and Storage Design}
 
 \textbf{MapReduce key design.} Flows from one attacker address span two
 days, so the mapper emits the compound key \texttt{src\_ip|date}; the
-reducer folds each key into one summary record, giving 1{,}370 in all
-(nine attacker, 1{,}361 benign).
+reducer folds each key into one summary record, giving 3{,}372 in all
+(13 attacker, 3{,}359 benign).
 
-\textbf{Spark ML design.} A \texttt{VectorAssembler} feeds a 50-tree
-Random Forest for the labels; $k$-means ($k=4$, seed 42) clusters the
-same vectors.
-\textbf{Storage design.} \texttt{DBClient} writes to MongoDB, falling back to
-a local JSON store (13.9~MB) offline.
+\textbf{Spark ML design.} A \texttt{VectorAssembler} feeds an 80-tree Random
+Forest (depth 6, class-weighted) with a temporal Mon--Wed / Thu--Fri split;
+$k$-means ($k=4$, seed 42) clusters the same vectors.
+\textbf{Storage design.} A storage abstraction picks MongoDB, Redis and
+Cassandra when their drivers are reachable and degrades to local JSON/JSONL
+files otherwise; \texttt{/api/storage} reports the live backend and the
+fallback reason for every store.
 
 %====================================================================
 % CHAPTER 6 — IMPLEMENTATION
@@ -661,11 +687,19 @@ PySpark in local mode [9] and MongoDB [10] degrading to the JSON fallback.
 \textbf{Layer} & \textbf{Technology}\\
 \midrule
 Batch processing & Python MapReduce jobs + PySpark (local) MLlib\\
-Streaming algorithms & Custom \texttt{BloomFilter}, \texttt{DecayingWindow}, \texttt{FlajoletMartin}\\
-Storage & MongoDB via \texttt{DBClient}; local JSON fallback\\
-Graph analytics & NetworkX \texttt{DiGraph} + Louvain communities\\
-API & Flask REST (5001): \texttt{/api/metrics}, \texttt{/api/timeseries}, \texttt{/api/alerts}, \texttt{/api/investigate}, \texttt{/api/graph}, \texttt{/api/model}\\
-Frontend & React + Vite dashboard (5173); Streamlit console\\
+Streaming algorithms & Custom \texttt{BloomFilter}, \texttt{DecayingWindow},
+\texttt{DGIMCounter}, \texttt{FlajoletMartin}\\
+Storage & Polyglot abstraction: MongoDB / Redis / Cassandra with JSON/JSONL
+file fallbacks\\
+Graph analytics & NetworkX \texttt{DiGraph} + Louvain communities +
+MapReduce PageRank\\
+Risk \& evaluation & Spark MLlib risk model, \texttt{evaluation/} jobs,
+\texttt{benchmarks/} scripts, SHAP surrogate\\
+API & Flask REST (5001): \texttt{/api/metrics}, \texttt{/api/timeseries},
+\texttt{/api/alerts}, \texttt{/api/incidents}, \texttt{/api/investigate},
+\texttt{/api/graph}, \texttt{/api/model}, \texttt{/api/risk/*},
+\texttt{/api/eval}, \texttt{/api/benchmarks}\\
+Frontend & React + Vite dashboard (5173), seven views; Streamlit console\\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -673,8 +707,18 @@ Frontend & React + Vite dashboard (5173); Streamlit console\\
 \section{Batch Pipeline Implementation}
 
 The mapper emits the compound key of Section 5.4 (one record per IP per
-day); the reducer folds each key into one record and the Spark driver
-trains the 50-tree Random Forest with $k$-means ($k=4$).
+day); the reducer folds each key into one record --- 3{,}372 in all, of which
+only 13 are attack-labelled, which is why every classifier number in this
+report is quoted with its confusion matrix rather than accuracy alone. On the
+temporal hold-out the 80-tree Random Forest scores 99.05\% accuracy and
+weighted F1 0.986 with ROC-AUC 0.817 and PR-AUC 0.661. The classifier
+predicts BENIGN on every hold-out row, because the training days contain just
+two attacker rows: attacker recall is 0, and PR-AUC rather than the 99\%
+accuracy is the honest number. $k$-means ($k=4$) reaches a silhouette of
+0.633 with clusters of 69, 1{,}091, 1{,}036 and 1{,}176 rows. A scikit-learn
+surrogate agrees with the Spark model's hard labels on 100\% of 1{,}163
+compared rows (mean absolute probability error 0.0005) --- the fact that makes
+SHAP explanations of the surrogate usable at all.
 
 \section{Streaming Detection Implementation}
 
@@ -689,21 +733,112 @@ def check(self, item):
 \end{lstlisting}
 
 The simulator couples the decaying window with rising-edge deduplication
-so alerts stay proportional to bursts; Flajolet--Martin averages register
-maxima (code in \texttt{simulator.py} / \texttt{flajolet\_martin.py}).
+so alerts stay proportional to bursts: 471 alerts for 60{,}000 events, which
+the evaluation layer merges into 53 incidents (Section 6.6). DGIM supplies
+the windowed counts behind the threshold sweep --- precision 0.945, recall
+0.887, F1 0.915 at the default threshold 10 --- and Flajolet--Martin averages
+register maxima (code in \texttt{simulator.py} / \texttt{flajolet\_martin.py}).
+The replay benchmark times the whole Bloom $\rightarrow$ DGIM $\rightarrow$
+FM path at p50 0.009~ms, p95 0.024~ms and p99 0.032~ms per event: 60{,}000
+events in 0.594~s, about 101{,}000 events/s, with network transport
+deliberately excluded from the measurement.
 
-\section{Graph Analytics and REST API}
+\section{Graph Analytics, PageRank and REST API}
 
-The graph builder projects events into a NetworkX \texttt{DiGraph} of
-attacker--host--port interactions with Louvain communities [6]; the Flask API
-serves Table~\ref{tab:stack}'s endpoints, joining Bloom verdicts, alerts and
-flows per IP.
+The graph builder projects attack events first (benign backfill capped at
+10{,}000 rows) into a directed NetworkX \texttt{DiGraph} of IP-to-IP
+communication, with destination ports ranked separately instead of drawn as
+nodes. The current corpus yields a 12-node, 13-edge graph --- the nine
+attacker IPs plus three internal victims --- split into four Louvain
+communities [6]. MapReduce PageRank runs over the full 5{,}200-node,
+10{,}049-edge communication graph as iterative matrix--vector multiplication
+through the same Hadoop Streaming mapper/reducer protocol and converges in
+27 iterations;
+its scores match \texttt{networkx.pagerank} to a maximum absolute difference
+of 9.25$\times 10^{-8}$. Reduce-side relational jobs join flows against the
+threat-intel list (50{,}703 matched rows, capped to 12{,}286 contacts for the
+UI), select and project flow fields, and compare daily attacker sets --- each
+checked against pandas in the test suite. The Flask API serves
+Table~\ref{tab:stack}'s endpoints, joining Bloom verdicts, alerts, flows, risk
+scores and explanations per IP; global MapReduce PageRank is shown in the UI
+but never fed into the risk model, which uses hourly snapshots so a window
+cannot see future edges.
+
+\section{Risk Scoring and Explainability}
+
+The risk model answers one question per host: will it be the source or
+destination of an attack in the next five-minute window?
+\texttt{risk/features.py} builds 17{,}656 host-window rows over 5{,}173 hosts
+from 34 features --- cluster id and distance, graph degree, hourly snapshot
+PageRank, sampled betweenness, Louvain community size, hops to known-bad
+hosts, DGIM count and trend, FM distinct peers, previous attack counts and
+flow summaries --- under a strict Mon--Wed train / Thursday validation /
+Friday test split, guarded by a leakage test in the suite. A class-weighted
+Spark MLlib Random Forest is compared with a hand-weighted heuristic and
+logistic regression on Friday's unseen day (Table~\ref{tab:risk}). The
+learned model wins P@5, ROC-AUC and PR-AUC; the heuristic still wins P@10
+and P@20, and the dashboard shows both facts rather than only the winner.
+
+\begin{table}[H]
+\centering
+\caption{Risk models on the held-out Friday test}
+\label{tab:risk}
+\small
+\setstretch{1.0}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{P@5} & \textbf{P@10} & \textbf{P@20}
+  & \textbf{ROC-AUC} & \textbf{PR-AUC}\\
+\midrule
+Learned RF (Spark MLlib) & 0.724 & 0.431 & 0.253 & 0.964 & 0.804\\
+Heuristic (hand-weighted) & 0.532 & 0.445 & 0.262 & 0.930 & 0.563\\
+Logistic regression & 0.348 & 0.287 & 0.223 & 0.633 & 0.162\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Because MLlib has no Python TreeSHAP path, \texttt{explanations/shap\_explain.py}
+explains a scikit-learn RandomForest surrogate trained on the identical
+feature table: 800 rows, top-5 absolute contributions, maximum additivity
+error 3.9$\times 10^{-14}$. The artifact and the Investigate page name the
+surrogate as the explained object and never present it as an explanation of
+the Spark model itself.
+
+\section{Evaluation and Benchmarks}
+
+\texttt{evaluation/run\_all.py} writes the artefacts behind every number on
+the Overview, Alerts, Model Insights and Benchmarks pages. The early-warning
+threshold is chosen on Thursday validation benign windows for a 5\% target;
+on Friday it warns 6 of 11 attacked hosts a median 185 minutes before the
+first attack, at a realised 8.6\% benign-window false-alarm rate --- five
+hosts are never warned, and that is reported as measured. The risk score
+calibrates at Brier 0.034 against 0.065 for the base-rate forecast (skill
+0.48) with 4.3\% expected calibration error, and at the calibrated threshold
+the alert budget is 155 alerts/day flagging 94.1\% of attacked windows at
+45.1\% window precision. Alerts merge on shared source or community within
+15 minutes: 471 alerts become 53 incidents (8.89$\times$ compression) with
+5 critical, 42 high, 184 medium and 240 low. Detector complementarity shows
+Bloom catching 1.00 of every class while DGIM is weakest on Botnet (0.204)
+and Infiltration (0.171); leave-one-class-out detection is 1.00 for five
+classes but only 0.125 for Botnet at a 5\% benign false-alarm rate.
+
+Five benchmark scripts add the engineering evidence: Bloom's empirical
+false-positive rate tracks its theoretical bound with zero false negatives;
+DGIM holds 0.12--0.13 mean relative error with no bound violations; FM is
+reported both on real windows and on the synthetic cardinality curve;
+scalability replays replicated copies of the corpus at 60k--2.8M rows and
+finds pandas fastest throughout (0.29~s vs 5.04~s PySpark vs 15.38~s Hadoop
+Streaming at 2.8M) --- Spark pays JVM and shuffle overhead that only
+amortises on a real cluster --- and the streaming replay sustains about
+101{,}000 events/s through Bloom, DGIM and FM. Every figure is read from
+\texttt{artifacts/*.json} by the dashboard; none is hard-coded.
 
 \section{Dashboard Output Screenshots}
 
 From the running system: Figure~\ref{fig:uioverview} Overview with live
-metrics, Figure~\ref{fig:uialerts} the 725 spike alerts,
-Figure~\ref{fig:uigraph} the Louvain graph.
+metrics, the Risk Radar and calibration panel, Figure~\ref{fig:uialerts} the
+471 spike alerts grouped into 53 incidents, Figure~\ref{fig:uigraph} the
+Louvain graph with the PageRank table.
 
 \begin{figure}[H]
   \centering
@@ -733,28 +868,35 @@ Figure~\ref{fig:uigraph} the Louvain graph.
 THREVIA shows that a single platform can carry data all the way from raw
 network logs to a live analyst dashboard, with every stage of the CSC702
 syllabus built as a working, measured part. On the batch side, MapReduce
-cleans and summarises the traffic before Spark learns to label it, and the
-trained Random Forest correctly classifies 98.91\% of events; the $k$-means
-clustering separately gathers the attackers into three tight groups of 9, 9
-and 4 hosts each, so a human can see who is working together. On the stream
-side, the Bloom Filter flagged all 6{,}936 attack flows without ever
-mistaking a clean address for a malicious one, and the spike counter turned
-the raw flood into 725 meaningful alerts rather than one alert per packet.
-The 759-node interaction graph breaks naturally into 129 communities, which
-makes the attacker-to-host relationships browsable instead of a wall of
-events. The weaknesses are reported plainly too: the model does not yet identify
-the attacker class correctly at all, and the Flajolet--Martin count is
-unreliable when only a handful of attackers are active.
+summarises 60{,}000 flows into 3{,}372 per-IP-day records before Spark learns
+to label them: the Random Forest reaches 99.05\% accuracy on the temporal
+hold-out, and this report shows why that number is hollow --- the training
+days contain two attacker rows, so attacker recall is 0 and PR-AUC is the
+number that matters. On the stream side, the Bloom Filter's measured
+false-positive rate tracks its theoretical bound with no missed address, the
+spike counter turns the raw flood into 471 alerts that merge into 53
+incidents, and DGIM estimates window counts within 0.13 mean relative error
+without ever breaching its 50\% bound. The learned risk score reaches
+PR-AUC 0.804 on an unseen day and warns 6 of 11 attacked hosts a median three
+hours early, and PageRank computed as MapReduce matrix--vector multiplication
+matches NetworkX to 9.25$\times 10^{-8}$. The weaknesses are reported
+plainly too: the classifier cannot recall any attacker on the hold-out, the
+lead-time detector still misses five of eleven hosts, Flajolet--Martin is
+badly biased on the tiny windows real traffic produces, the risk score
+over-predicts its highest bins, and everything runs pseudo-distributed on one
+laptop.
 
 \textbf{Future scope:}
 \begin{itemize}[itemsep=1pt,topsep=2pt]
-  \item Rebalance the training data (class weights, SMOTE) to lift the
-        attacker-class F1; try gradient-boosted trees.
+  \item Collect more attacker days and rebalance the training data (class
+        weights, SMOTE) so the temporal window holds more than two attacker
+        rows; try gradient-boosted trees.
   \item Deploy the stream path on a multi-node Hadoop/Spark cluster with
-        Kafka ingestion.
-  \item Upgrade Flajolet--Martin to HyperLogLog; replace the decay counter
-        with the DGIM window for arbitrary range queries.
-  \item Add drift-triggered retraining and a countermeasure module that
+        Kafka ingestion and real HDFS timings.
+  \item Replace the decaying counter with DGIM range queries end-to-end and
+        upgrade Flajolet--Martin to HyperLogLog for small windows.
+  \item Recalibrate the risk score's over-confident bins, then add
+        drift-triggered retraining and a countermeasure module that
         quarantines flagged hosts.
 \end{itemize}
 
