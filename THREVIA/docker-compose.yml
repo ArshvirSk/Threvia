@@ -1,0 +1,61 @@
+# Polyglot storage for THREVIA.
+# The app runs on the host (python api/app.py) and connects to these services;
+# if they are not running, storage/abstraction.py falls back to local files.
+#
+#   docker compose up -d
+#   python -m storage.backfill_timeline
+#   curl http://localhost:5001/api/storage
+#
+# Neo4j is intentionally absent: the project's graph stack is NetworkX, and
+# docs/storage.md explains why a separate graph server is not used.
+services:
+  mongodb:
+    image: mongo:6
+    container_name: threvia-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - threvia_mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: threvia-redis
+    ports:
+      - "6379:6379"
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    volumes:
+      - threvia_redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  cassandra:
+    image: cassandra:4.1
+    container_name: threvia-cassandra
+    ports:
+      - "9042:9042"
+    environment:
+      - CASSANDRA_CLUSTER_NAME=threvia
+      - CASSANDRA_DC=datacenter1
+      - CASSANDRA_ENDPOINT_SNITCH=GossipingPropertyFileSnitch
+      - HEAP_NEWSIZE=128M
+      - MAX_HEAP_SIZE=512M
+    volumes:
+      - threvia_cassandra:/var/lib/cassandra
+    healthcheck:
+      test: ["CMD-SHELL", "cqlsh -e 'describe keyspaces' > /dev/null 2>&1"]
+      interval: 20s
+      timeout: 10s
+      retries: 15
+
+volumes:
+  threvia_mongo:
+  threvia_redis:
+  threvia_cassandra:

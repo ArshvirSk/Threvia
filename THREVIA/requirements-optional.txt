@@ -1,0 +1,6 @@
+# Optional integrations. The app and every pipeline stage run without these
+# (see storage/abstraction.py and explanations/); install them to use the real
+# Redis / Cassandra / Neo4j backends described in docs/storage.md.
+redis==5.0.1
+cassandra-driver==3.29.0
+neo4j==5.20.0

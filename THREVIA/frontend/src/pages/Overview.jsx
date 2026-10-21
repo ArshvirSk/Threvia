@@ -5,6 +5,9 @@ import ControlsPanel from '../components/ControlsPanel';
 import MetricsCards from '../components/MetricsCards';
 import AttackDistChart from '../components/AttackDistChart';
 import TrafficChart from '../components/TrafficChart';
+import RiskRadar from '../components/RiskRadar';
+import RiskMetricsCard from '../components/RiskMetricsCard';
+import RiskCalibrationCard from '../components/RiskCalibrationCard';
 
 const Overview = () => {
   const { filters, setFilters } = useFilters();
@@ -28,6 +31,15 @@ const Overview = () => {
 
       <ControlsPanel filters={filters} onChange={setFilters} />
       <MetricsCards metrics={metrics} />
+
+      <div className="dashboard-grid">
+        <RiskRadar />
+        <RiskMetricsCard />
+      </div>
+
+      <div className="dashboard-grid">
+        <RiskCalibrationCard />
+      </div>
 
       <div className="dashboard-grid">
         <AttackDistChart data={metrics?.distribution} />

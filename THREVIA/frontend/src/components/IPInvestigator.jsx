@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Search, ShieldAlert, ShieldCheck } from 'lucide-react';
+import HostInsights from './HostInsights';
 
 const API_BASE = 'http://localhost:5001';
 
@@ -159,6 +160,8 @@ const IPInvestigator = ({ initialIp = '' }) => {
           )}
         </div>
       )}
+
+      {result?.found && <HostInsights result={result} />}
     </div>
   );
 };

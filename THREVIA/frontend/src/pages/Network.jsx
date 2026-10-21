@@ -1,12 +1,22 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Users, ShieldAlert, Boxes, Radio, Activity } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Users, ShieldAlert, Boxes, Radio, Activity, GitBranch } from 'lucide-react';
 import useThreviaData from '../hooks/useThreviaData';
 import ThreatGraph from '../components/ThreatGraph';
+
+const API_BASE = 'http://localhost:5001';
 
 const Network = () => {
   const { graphData } = useThreviaData();
   const navigate = useNavigate();
+  const [pagerank, setPagerank] = useState(null);
+
+  useEffect(() => {
+    fetch(`${API_BASE}/api/pagerank`)
+      .then((res) => res.json())
+      .then(setPagerank)
+      .catch(() => setPagerank({ available: false }));
+  }, []);
 
   const handleNodeClick = (ip) => {
     navigate(`/investigate?ip=${encodeURIComponent(ip)}`);
@@ -85,6 +95,49 @@ const Network = () => {
             </div>
           )}
         </div>
+      </div>
+
+      <div className="glass-panel pagerank-panel">
+        <div className="panel-header">
+          <GitBranch size={22} />
+          PageRank influence (MapReduce)
+          {pagerank?.available && (
+            <span className="panel-hint">
+              {pagerank.total_hosts.toLocaleString()} hosts · power iteration on the transition matrix
+            </span>
+          )}
+        </div>
+        {!pagerank ? (
+          <p className="benchmark-note">Loading PageRank scores…</p>
+        ) : !pagerank.available ? (
+          <div className="risk-empty">
+            <p>{pagerank.reason}</p>
+            <code>python -m mapreduce.run_all</code>
+          </div>
+        ) : (
+          <table className="benchmark-table">
+            <thead>
+              <tr><th>Rank</th><th>Host</th><th>Influence</th><th>Share of total</th></tr>
+            </thead>
+            <tbody>
+              {pagerank.scores.slice(0, 10).map((row) => (
+                <tr key={row.host}>
+                  <td className="num">#{row.rank}</td>
+                  <td><Link className="mono" to={`/investigate?ip=${encodeURIComponent(row.host)}`}>{row.host}</Link></td>
+                  <td className="num">{Number(row.score).toExponential(3)}</td>
+                  <td className="num">{(row.score * 100).toFixed(2)}%</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+        {pagerank?.validation && (
+          <p className="source-note">
+            Validated against networkx.pagerank: max absolute difference{' '}
+            {Number(pagerank.validation.networkx_max_abs_diff).toExponential(2)} after{' '}
+            {pagerank.iterations} iterations (tolerance {pagerank.validation.tolerance}).
+          </p>
+        )}
       </div>
     </div>
   );

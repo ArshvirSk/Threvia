@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
+frontend/node_modules/
+frontend/dist/
+
+# Generated pipeline artifacts. Everything is reproducible via `make all`.
+# Only the README and explicitly whitelisted small samples are committed.
+artifacts/*
+!artifacts/README.md
+!artifacts/samples/
