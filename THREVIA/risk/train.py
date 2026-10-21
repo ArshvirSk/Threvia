@@ -151,7 +151,8 @@ def _contribution_rows(table: pd.DataFrame, feature_columns: list[str],
     train = table.loc[train_mask, feature_columns]
     mean = train.mean().to_numpy()
     std = train.std().to_numpy()
-    std[std == 0] = 1.0
+    # pandas 3.0 can hand back a read-only view; np.where keeps it writable-safe.
+    std = np.where(std == 0, 1.0, std)
     z = (table[feature_columns].to_numpy(dtype=float) - mean) / std
     contributions = z * importances[None, :]
     out = []
