@@ -1,0 +1,692 @@
+       THREVIA: A Big Data Analytics Platform for
+Real-Time Cyber Threat Detection and Network Forensics
+
+BDA mini project submitted in partial fulfillment of the requirements
+                                of the degree of
+
+B. E. Computer Engineering
+
+By
+
+Name                 Roll No  PID No
+Arshvir Singh Kalsi     65    242256
+Viraj Prabhu            55    232134
+Ghrani Poojari          54    232134
+
+Name of the Guide: Ms. Prapti Sawant
+
+           Department of Computer Engineering
+             St. Francis Institute of Technology
+
+                          (Engineering College)
+
+An Autonomous Institute, Affiliated to University of Mumbai
+                                 2026-2027
+                                CERTIFICATE
+
+This is to certify that the mini project entitled “THREVIA: A Big Data Analytics Platform for
+Real-Time Cyber Threat Detection and Network Forensics” is a bonafide work of Arshvir
+Singh Kalsi (Roll No. 65), Viraj Prabhu (Roll No. 55) and Ghrani Poojari (Roll No. 54),
+submitted to the University of Mumbai in partial fulfillment of the requirement for the BDA
+subject (CSC702 Big Data Analytics) in final year of Computer Engineering.
+
+Ms. Prapti Sawant
+(Guide)
+                                   Declaration
+
+We declare that this written submission represents our ideas in our own words, and where oth-
+ers’ ideas or words have been included, we have adequately cited and referenced the original
+sources. We also declare that we have adhered to all principles of academic honesty and in-
+tegrity and have not misrepresented or fabricated or falsified any idea/data/fact/source in our
+submission. We understand that any violation of the above will be cause for disciplinary action
+by the Institute and can also evoke penal action from the sources which have thus not been
+properly cited or from whom proper permission has not been taken when needed.
+
+                                                                .....................................
+                                                                                 (Arshvir Singh Kalsi 65)
+
+                                                                .....................................
+                                                                                          (Viraj Prabhu 55)
+
+                                                                .....................................
+                                                                                       (Ghrani Poojari 54)
+                                     Abstract
+
+Security Operations Centres generate far more event data per second than any single server can
+inspect, so modern cyber-defence is naturally a Big Data problem. THREVIA, the platform built
+for this mini project, analyses network traffic with two complementary pipelines that together
+exercise the CSC702 syllabus. The batch path ingests 60,000 flow records derived from the
+CICIDS2017 benchmark (13.7 MB of JSON, five capture days), aggregates them per source
+IP and day with a Hadoop-style MapReduce job (3,372 feature records), and trains a Spark
+MLlib Random Forest with a temporal Mon–Wed / Thu–Fri split (99.05% accuracy, ROC-AUC
+0.817) plus a k-means clusterer (silhouette 0.633, k = 4). The stream path replays the same
+traffic live through three streaming algorithms: a Bloom Filter of nine threat-intelligence IPs
+whose measured false-positive rate (1.06%) tracks its theoretical bound (1.01%) with no false
+negatives; a decaying-window spike counter that converts raw bursts into 471 deduplicated
+rising-edge alerts, grouped into 53 incidents; and a Flajolet–Martin distinct-count estimator
+whose large error on small windows is reported honestly. A learned per-host risk score (34
+features, three candidate models) reaches PR-AUC 0.804 on an unseen day, and an evaluation
+suite measures calibration, early-warning lead time and detector complementarity while five
+benchmark scripts measure the streaming error bounds and pandas vs Hadoop Streaming vs
+PySpark scalability up to 2.8M rows. Evidence is stored through a polyglot abstraction with
+local fallbacks, projected into an attacker–host interaction graph with Louvain communities, and
+served by a Flask REST API to a React dashboard with seven views. The report documents the
+analysis, design, implementation and measured validation of every component, and reports the
+attacker-class imbalance, weak lead time and small-cardinality limitations observed in practice.
+         Contents
+
+Chapter  Title                                          Page No.
+
+1        Certificate                                        2
+2        Declaration                                        3
+3        Abstract                                           4
+4        List of Figures                                    6
+5        List of Tables                                     6
+6        Introduction                                       7
+                                                            7
+7           1.1 Background                                  7
+            1.2 Problem Statement                           7
+            1.3 Objectives of the Project                   7
+            1.4 Scope of the Project                        7
+            1.5 Report Organization                         8
+         Review of Literature                               9
+         System Analysis                                    9
+            3.1 Existing System and Its Limitations         9
+            3.2 Proposed System                             9
+            3.3 Feasibility Study                           9
+            3.4 Software Requirements                       10
+         Analysis Modelling                                 10
+            4.1 Use Case Diagram                            10
+            4.2 Data Flow Diagram                           11
+            4.3 Activity Diagram                            12
+         Design                                             12
+            5.1 System Architecture                         12
+            5.2 Dataset Design                              13
+            5.3 Streaming Algorithm Design                  14
+            5.4 Batch Pipeline and Storage Design           15
+         Implementation                                     15
+            6.1 Technology Stack                            15
+            6.2 Batch Pipeline Implementation               16
+            6.3 Streaming Detection Implementation          16
+            6.4 Graph Analytics, PageRank and REST API      17
+            6.5 Risk Scoring and Explainability             17
+            6.6 Evaluation and Benchmarks                   18
+            6.7 Dashboard Output Screenshots                20
+         Conclusion and Future Scope                        21
+         References                                         22
+         Acknowledgements
+List of Figures
+
+Figure No.  Caption                                                  Page No.
+
+Figure 4.1  Use case diagram of the THREVIA platform                     10
+Figure 4.2  Level-1 data flow diagram of the two pipelines               10
+Figure 4.3  Activity diagram of the per-event streaming flow             11
+Figure 5.1  Overall system architecture: batch path and stream path      12
+Figure 5.2  Class distribution of the derived stream dataset             13
+Figure 6.1  Dashboard Overview page with live metrics and charts         18
+Figure 6.2  Alerts page listing deduplicated spike alerts                19
+Figure 6.3  Network page: interaction graph and communities              19
+
+List of Tables
+
+Table No.   Caption                                                  Page No.
+
+Table 2.1   Review of related literature                                 8
+Table 5.1   Composition of the derived stream dataset                    13
+Table 5.2   Streaming algorithm parameters                               13
+Table 6.1   Technology stack                                             15
+Table 6.2   Risk models on the held-out Friday test                      17
+Chapter 1 | Introduction
+
+1 Introduction
+
+1.1 Background
+
+A busy enterprise network produces millions of flow records per hour. Big Data closes the gap:
+HDFS and MapReduce absorb history [1], machine learning separates normal from malicious
+behaviour, and streaming scores every event the moment it arrives [11].
+
+1.2 Problem Statement
+
+Millions of flow records leave a campus network every hour — firewall hits, IDS alerts, Net-
+Flow exports — and one server cannot read them in time. Signatures only catch known be-
+haviour, and hosts logging in isolation make a twenty-machine probe look harmless.
+
+1.3 Objectives of the Project
+
+   1. Ingest logs in batch; MapReduce per-entity aggregation and feature extraction.
+   2. Train a Spark MLlib Random Forest to label attack types; k-means for anomalies.
+   3. Maintain a Bloom Filter of malicious IPs; detect attack-rate spikes per host with one
+
+       decaying-window alert per burst; estimate distinct attacker IPs with Flajolet–Martin.
+   4. Store events in a polyglot NoSQL layer; build Louvain graphs and PageRank.
+   5. Learn a per-host risk score for the next window; explain flagged hosts with SHAP.
+   6. Evaluate detectors on a temporal hold-out; benchmark the streaming and Spark engines.
+   7. Present a dashboard: trends, alerts, investigation, graph, risk radar and benchmarks.
+
+1.4 Scope of the Project
+
+In scope: 60,000-event CICIDS2017 data; batch and stream paths (MapReduce, Spark, Bloom,
+DGIM, FM); learned risk score; temporal evaluation and benchmarks; polyglot store, PageRank
+graphs, dashboard. Out of scope: packet inspection, encrypted traffic, multi-node deployment.
+
+1.5 Report Organization
+
+Chapter 2 reviews literature; Chapter 3 systems and requirements; Chapter 4 UML models;
+Chapter 5 design; Chapter 6 implementation; Chapter 7 conclusion.
+
+                                                                   7
+Chapter 2 | Review of Literature
+
+2 Review of Literature
+
+Table 2.1 reviews the publications this project builds on and the gap each one leaves.
+
+                                  Table 2.1: Review of related literature
+
+Sr. Reference        Technique adopted (findings)  Gap addressed by THREVIA
+
+1 MapReduce:         Map and reduce functions parallelise key– Batch only; THREVIA adds
+
+simplified data value aggregation with fault tolerance; MLlib training and a live stream
+
+processing on HDFS adds replicated storage.        path.
+
+large clusters
+
+Dean & Ghe-
+
+mawat, 2008 [1]
+
+2 Spark: cluster Working sets stay in memory; MLlib ships No streaming primitives; paired
+
+computing with vector assembly, Random Forest and k- here with the Bloom/stream
+
+working sets         means on one engine.          layer.
+
+Zaharia et al.,
+
+2010 [2]
+
+3 Space/time         Answers “is this address on the list?” in Membership only; the decaying
+
+trade-offs in constant time, with a small tunable chance window adds the burst counts
+
+hash coding of a false alarm but never a missed address. used for alerts.
+
+with allowable
+
+errors
+
+Bloom, 1970 [3]
+
+4 Maintaining        Keeps running statistics over a sliding win- Fixed horizons; the exponential
+
+stream statistics dow in very little memory.       counter needs one register per
+
+over sliding                                       host.
+
+windows
+
+Datar et al., 2002
+
+[4]
+
+5 Probabilistic      Estimates how many distinct values ap- Unbiased only for large sets; bi-
+
+counting algo- peared by hashing them, using very little ased at nine attackers.
+
+rithms for data memory.
+
+base applica-
+
+tions
+
+Flajolet & Mar-
+
+tin, 1985 [5]
+
+6 Fast unfolding Louvain greedily maximises modularity to Offline graphs; THREVIA
+
+of communities extract communities in near-linear time. feeds it a live attacker–host
+
+in large net-                                      graph and snapshot PageRank
+
+works                                              features.
+
+Blondel et al.,
+
+2008 [6]
+
+7 Toward gen- CICIDS2017: labelled flow corpus, the de- 2017 lab capture; used as the re-
+
+erating a new facto benchmark for ML intrusion detec- play corpus for both THREVIA
+
+intrusion detec- tion.                             paths.
+
+tion dataset
+
+Sharafaldin et al.,
+
+2018 [7]
+
+8 Random forests Bagged trees with random feature subsets; Static batch model; THREVIA
+
+Breiman, 2001 robust tabular classification.       retrains on IP-per-day keys from
+
+[8]                                                the reducer.
+
+                                           8
+Chapter 3 | System Analysis
+
+3 System Analysis
+
+3.1 Existing System and Its Limitations
+
+A signature-based IDS in a centralised SIEM has four limits: logs outrun their index; signatures
+only catch known behaviour; old questions need a full rescan; and sources stay in silos.
+
+3.2 Proposed System
+
+THREVIA processes the same traffic two ways. The batch path reads records offline: a MapRe-
+duce job [1] summarises traffic per host, and Spark trains a Random Forest to label each event
+plus a k-means clusterer grouping similar hosts. The stream path replays the traffic live: a
+Bloom Filter [3] checks IPs against known attackers, a spike counter flags sudden rises in attack
+rate, and a Flajolet–Martin estimator [5] counts distinct attackers. Both paths write to a polyglot
+store (MongoDB with a local JSON fallback) that also feeds a learned per-host riskscore and a
+temporal evaluation suite; the dashboard serves the graph, alerts and metrics.
+
+3.3 Feasibility Study
+
+Technical: one machine (Python, PySpark, MongoDB, Flask, React). Operational: dashboard
+covers trends, alerts, investigation and model health. Economic: all dependencies free — one
+laptop. Non-functional: single machine, sub-second streaming, dashboard refresh every few
+seconds.
+
+3.4 Software Requirements
+
+    • Load logs into HDFS; summarise per host and extract features with MapReduce jobs.
+    • Train a Spark MLlib model to label events; group anomalies with k-means clustering.
+    • Check addresses against a Bloom Filter; spot attack-rate spikes with a decaying counter;
+
+       count windowed attacks with DGIM and distinct attackers with Flajolet–Martin.
+    • Score every host for the next window with a learned risk model (explained with SHAP).
+    • Validate detectors on a temporal hold-out; benchmark the engines.
+    • Store events in a polyglot NoSQL layer as an attacker–host graph.
+    • Show trends, severity, alerts, the graph and model metrics on a dashboard.
+
+                                                                   9
+Chapter 4 | Analysis Modelling
+
+4 Analysis Modelling
+
+4.1 Use Case Diagram
+
+As shown in Figure 4.1, the Security Analyst starts the batch pipeline, watches live alerts and
+inspects the attack graph, while the Data Engineer trains the attack model and tunes the spike
+threshold.
+
+4.2 Data Flow Diagram
+
+Figure 4.2 splits raw records into a batch path (HDFS → MapReduce → Spark) and a stream
+path (Bloom Filter → spike counter → Flajolet–Martin); both converge in the NoSQL store
+behind API and dashboard, and the store additionally feeds the risk model, PageRank and eval-
+uation jobs.
+
+                           Figure 4.1: Use case diagram of the THREVIA platform.
+
+                          Figure 4.2: Level-1 data flow diagram of the two pipelines.
+                                                                   10
+Chapter 4 | Analysis Modelling
+
+4.3 Activity Diagram
+
+Figure 4.3 traces one event: parse, Bloom Filter check, decaying-window update, rising-edge
+spike test, Flajolet–Martin update, alert deduplication, persistence and dashboard push.
+
+                         Figure 4.3: Activity diagram of the per-event streaming flow.
+                                                                   11
+Chapter 5 | Design
+
+5 Design
+
+5.1 System Architecture
+
+Figure 5.1 depicts the architecture: the batch path converts CICIDS2017 CSVs to JSON, ag-
+gregates with MapReduce and trains Spark models; the stream path replays records through the
+streaming algorithms; both feed the polyglot store, which also feeds the learned risk scorer, the
+evaluation jobs and the Benchmarks page behind Flask (5001) and the React dashboard.
+
+                    Figure 5.1: Overall system architecture: batch path and stream path.
+
+5.2 Dataset Design
+
+The corpus derives from five CICIDS2017 [7] capture days (3–7 July 2017): 60,000 JSON flow
+events (13.7 MB). Table 5.1 gives the composition; Figure 5.2 visualises the near-balanced mix:
+50.1% benign traffic against seven attack classes, so unlike typical IDS corpora the majority
+class is not overwhelming.
+
+                                                                   12
+Chapter 5 | Design
+
+                    Table 5.1: Composition of the derived stream dataset
+
+                    Class         Events Share
+
+                    BENIGN        30,065   50.1%
+                    DoS            7,000   11.7%
+                    PortScan       7,000   11.7%
+                    DDoS           7,000   11.7%
+                    BruteForce     5,000   8.3%
+                    WebAttack      2,000   3.3%
+                    Botnet         1,900   3.2%
+                    Infiltration       35  0.1%
+
+                    Total         60,000 100%
+
+                    Figure 5.2: Class distribution of the derived stream dataset.
+
+5.3 Streaming Algorithm Design
+
+Bloom Filter [3]. For 100 watched addresses at a 1% false-positive target that is 958 bits probed
+by 6 hash functions (Table 5.2). It holds the nine known-bad IPs and answers every lookup at
+once; it can rarely say yes to an unknown address, but never misses one it holds. The benchmark
+sweep over eleven configurations (1,000–10,000 inserted items at 1% and 5% targets) measured
+empirical rates within half a percentage point of the theoretical bound — 1.06% against 1.01%
+for 1,000 items at the 1% target — with zero false negatives everywhere.
+
+Algorithm           Table 5.2: Streaming algorithm parameters
+Bloom Filter
+Decaying window              Parameters
+
+DGIM                         m = 958 bits, k = 6 hashes (p = 0.01); 9 reference IPs
+                             α = 0.95; θ = 10.0; horizon ≈ 20 events; rising-edge
+Flajolet–Martin              alerts only
+                             windows of 64–4096 events; ≈ log2 W buckets; 50% error
+                             bound; feeds the risk model’s stream features
+                             15 hash families in the live path; the benchmark sweeps
+                             8/16/32 hashes
+
+                                  13
+Chapter 5 | Design
+
+Decaying window [4]. Each flagged event adds one to a running count whose older values fade
+by 5% every event; one alert is raised when the count first climbs past the threshold, so a burst
+produces one alert rather than hundreds.
+DGIM [4]. A second counter stores the number of attack events in the last W events of each
+host as ≈ log2 W buckets. Replaying the corpus at W = 64 to 4096 gives mean relative errors
+of 0.124–0.131 against the exact count, with no violation of the 50% error bound in any sampled
+window; the same counts and their slope feed the risk model’s stream features.
+Flajolet–Martin [5]. Each IP is hashed to a bit position by several hash families; the average
+position estimates how many distinct IPs appeared. At nine attackers the estimate stays biased,
+which we report honestly: on real five-minute windows the best configuration still has 64%
+mean relative error, while a synthetic 100k → 10M distinct-item curve falls from 69% to 8%
+— the large-cardinality regime FM is designed for, clearly labelled as synthetic.
+
+5.4 Batch Pipeline and Storage Design
+
+MapReduce key design. Flows from one attacker address span two days, so the mapper emits
+the compound key src_ip|date; the reducer folds each key into one summary record, giving
+3,372 in all (13 attacker, 3,359 benign).
+Spark ML design. A VectorAssembler feeds an 80-tree Random Forest (depth 6, class-
+weighted) with a temporal Mon–Wed / Thu–Fri split; k-means (k = 4, seed 42) clusters the same
+vectors. Storage design. A storage abstraction picks MongoDB, Redis and Cassandra when
+their drivers are reachable and degrades to local JSON/JSONL files otherwise; /api/storage
+reports the live backend and the fallback reason for every store.
+
+                                                                   14
+Chapter 6 | Implementation
+
+6 Implementation
+
+6.1 Technology Stack
+
+Table 6.1 lists the stack; everything runs on one machine, PySpark in local mode [9] and Mon-
+goDB [10] degrading to the JSON fallback.
+
+Layer                       Table 6.1: Technology stack
+Batch processing
+Streaming algorithms         Technology
+Storage
+Graph analytics              Python MapReduce jobs + PySpark (local) MLlib
+Risk & evaluation            Custom BloomFilter, DecayingWindow, DGIMCounter,
+API                          FlajoletMartin
+                             Polyglot abstraction: MongoDB / Redis / Cassandra with
+Frontend                     JSON/JSONL file fallbacks
+                             NetworkX DiGraph + Louvain communities + MapReduce
+                             PageRank
+                             Spark MLlib risk model, evaluation/ jobs,
+                             benchmarks/ scripts, SHAP surrogate
+                             Flask REST (5001): /api/metrics, /api/timeseries,
+                             /api/alerts, /api/incidents, /api/investigate,
+                             /api/graph, /api/model, /api/risk/*, /api/eval,
+                             /api/benchmarks
+                             React + Vite dashboard (5173), seven views; Streamlit con-
+                             sole
+
+6.2 Batch Pipeline Implementation
+
+The mapper emits the compound key of Section 5.4 (one record per IP per day); the reducer folds
+each key into one record — 3,372 in all, of which only 13 are attack-labelled, which is why every
+classifier number in this report is quoted with its confusion matrix rather than accuracy alone.
+On the temporal hold-out the 80-tree Random Forest scores 99.05% accuracy and weighted F1
+0.986 with ROC-AUC 0.817 and PR-AUC 0.661. The classifier predicts BENIGN on every
+hold-out row, because the training days contain just two attacker rows: attacker recall is 0,
+and PR-AUC rather than the 99% accuracy is the honest number. k-means (k = 4) reaches a
+silhouette of 0.633 with clusters of 69, 1,091, 1,036 and 1,176 rows. A scikit-learn surrogate
+agrees with the Spark model’s hard labels on 100% of 1,163 compared rows (mean absolute
+probability error 0.0005) — the fact that makes SHAP explanations of the surrogate usable at
+all.
+
+                            15
+Chapter 6 | Implementation
+
+6.3 Streaming Detection Implementation
+
+The Bloom Filter probes six hashes per lookup; a single clear bit rejects:
+
+                       Listing 1: Bloom Filter membership (streaming/bloom_filter.py)
+
+def check(self, item):
+      for i in range(self.hash_count):
+            if not self.bit_array[self._hash(item, i) % self.size]:
+                   return False
+      return True
+
+The simulator couples the decaying window with rising-edge deduplication so alerts stay pro-
+portional to bursts: 471 alerts for 60,000 events, which the evaluation layer merges into 53
+incidents (Section 6.6). DGIM supplies the windowed counts behind the threshold sweep —
+precision 0.945, recall 0.887, F1 0.915 at the default threshold 10 — and Flajolet–Martin aver-
+ages register maxima (code in simulator.py / flajolet_martin.py). The replay benchmark
+times the whole Bloom → DGIM → FM path at p50 0.009 ms, p95 0.024 ms and p99 0.032 ms
+per event: 60,000 events in 0.594 s, about 101,000 events/s, with network transport deliberately
+excluded from the measurement.
+
+6.4 Graph Analytics, PageRank and REST API
+
+The graph builder projects attack events first (benign backfill capped at 10,000 rows) into a
+directed NetworkX DiGraph of IP-to-IP communication, with destination ports ranked sepa-
+rately instead of drawn as nodes. The current corpus yields a 12-node, 13-edge graph — the
+nine attacker IPs plus three internal victims — split into four Louvain communities [6]. MapRe-
+duce PageRank runs over the full 5,200-node, 10,049-edge communication graph as iterative
+matrix–vector multiplication through the same Hadoop Streaming mapper/reducer protocol and
+converges in 27 iterations; its scores match networkx.pagerank to a maximum absolute dif-
+ference of 9.25×10−8. Reduce-side relational jobs join flows against the threat-intel list (50,703
+matched rows, capped to 12,286 contacts for the UI), select and project flow fields, and com-
+pare daily attacker sets — each checked against pandas in the test suite. The Flask API serves
+Table 6.1’s endpoints, joining Bloom verdicts, alerts, flows, risk scores and explanations per
+IP; global MapReduce PageRank is shown in the UI but never fed into the risk model, which
+uses hourly snapshots so a window cannot see future edges.
+
+                                                                   16
+Chapter 6 | Implementation
+
+6.5 Risk Scoring and Explainability
+
+The risk model answers one question per host: will it be the source or destination of an attack in
+the next five-minute window? risk/features.py builds 17,656 host-window rows over 5,173
+hosts from 34 features — cluster id and distance, graph degree, hourly snapshot PageRank,
+sampled betweenness, Louvain community size, hops to known-bad hosts, DGIM count and
+trend, FM distinct peers, previous attack counts and flow summaries — under a strict Mon–
+Wed train / Thursday validation / Friday test split, guarded by a leakage test in the suite. A
+class-weighted Spark MLlib Random Forest is compared with a hand-weighted heuristic and
+logistic regression on Friday’s unseen day (Table 6.2). The learned model wins P@5, ROC-
+AUC and PR-AUC; the heuristic still wins P@10 and P@20, and the dashboard shows both
+facts rather than only the winner.
+
+       Table 6.2: Risk models on the held-out Friday test
+
+Model                       P@5 P@10 P@20 ROC-AUC PR-AUC
+
+Learned RF (Spark MLlib) 0.724     0.431  0.253  0.964     0.804
+                                   0.445  0.262  0.930     0.563
+Heuristic (hand-weighted) 0.532    0.287  0.223  0.633     0.162
+
+Logistic regression         0.348
+
+Because MLlib has no Python TreeSHAP path, explanations/shap_explain.py explains
+a scikit-learn RandomForest surrogate trained on the identical feature table: 800 rows, top-5
+absolute contributions, maximum additivity error 3.9×10−14. The artifact and the Investigate
+page name the surrogate as the explained object and never present it as an explanation of the
+Spark model itself.
+
+6.6 Evaluation and Benchmarks
+
+evaluation/run_all.py writes the artefacts behind every number on the Overview, Alerts,
+Model Insights and Benchmarks pages. The early-warning threshold is chosen on Thursday
+validation benign windows for a 5% target; on Friday it warns 6 of 11 attacked hosts a median
+185 minutes before the first attack, at a realised 8.6% benign-window false-alarm rate — five
+hosts are never warned, and that is reported as measured. The risk score calibrates at Brier 0.034
+against 0.065 for the base-rate forecast (skill 0.48) with 4.3% expected calibration error, and at
+the calibrated threshold the alert budget is 155 alerts/day flagging 94.1% of attacked windows
+at 45.1% window precision. Alerts merge on shared source or community within 15 minutes:
+
+                                   17
+Chapter 6 | Implementation
+
+471 alerts become 53 incidents (8.89× compression) with 5 critical, 42 high, 184 medium and
+240 low. Detector complementarity shows Bloom catching 1.00 of every class while DGIM
+is weakest on Botnet (0.204) and Infiltration (0.171); leave-one-class-out detection is 1.00 for
+five classes but only 0.125 for Botnet at a 5% benign false-alarm rate.
+Five benchmark scripts add the engineering evidence: Bloom’s empirical false-positive rate
+tracks its theoretical bound with zero false negatives; DGIM holds 0.12–0.13 mean relative error
+with no bound violations; FM is reported both on real windows and on the synthetic cardinality
+curve; scalability replays replicated copies of the corpus at 60k–2.8M rows and finds pandas
+fastest throughout (0.29 s vs 5.04 s PySpark vs 15.38 s Hadoop Streaming at 2.8M) — Spark
+pays JVM and shuffle overhead that only amortises on a real cluster — and the streaming replay
+sustains about 101,000 events/s through Bloom, DGIM and FM. Every figure is read from
+artifacts/*.json by the dashboard; none is hard-coded.
+
+6.7 Dashboard Output Screenshots
+
+From the running system: Figure 6.1 Overview with live metrics, the Risk Radar and calibration
+panel, Figure 6.2 the 471 spike alerts grouped into 53 incidents, Figure 6.3 the Louvain graph
+with the PageRank table.
+
+                     Figure 6.1: Dashboard Overview page with live metrics and charts.
+
+                                                                   18
+Chapter 6 | Implementation
+                            Figure 6.2: Alerts page listing deduplicated spike alerts.
+
+                        Figure 6.3: Network page: interaction graph and communities.
+                                                                   19
+Chapter 7 | Conclusion and Future Scope
+
+7 Conclusion and Future Scope
+
+THREVIA shows that a single platform can carry data all the way from raw network logs to a
+live analyst dashboard, with every stage of the CSC702 syllabus built as a working, measured
+part. On the batch side, MapReduce summarises 60,000 flows into 3,372 per-IP-day records
+before Spark learns to label them: the Random Forest reaches 99.05% accuracy on the tempo-
+ral hold-out, and this report shows why that number is hollow — the training days contain two
+attacker rows, so attacker recall is 0 and PR-AUC is the number that matters. On the stream
+side, the Bloom Filter’s measured false-positive rate tracks its theoretical bound with no missed
+address, the spike counter turns the raw flood into 471 alerts that merge into 53 incidents, and
+DGIM estimates window counts within 0.13 mean relative error without ever breaching its 50%
+bound. The learned risk score reaches PR-AUC 0.804 on an unseen day and warns 6 of 11 at-
+tacked hosts a median three hours early, and PageRank computed as MapReduce matrix–vector
+multiplication matches NetworkX to 9.25×10−8. The weaknesses are reported plainly too: the
+classifier cannot recall any attacker on the hold-out, the lead-time detector still misses five of
+eleven hosts, Flajolet–Martin is badly biased on the tiny windows real traffic produces, the risk
+score over-predicts its highest bins, and everything runs pseudo-distributed on one laptop.
+Future scope:
+
+    • Collect more attacker days and rebalance the training data (class weights, SMOTE) so
+       the temporal window holds more than two attacker rows; try gradient-boosted trees.
+
+    • Deploy the stream path on a multi-node Hadoop/Spark cluster with Kafka ingestion and
+       real HDFS timings.
+
+    • Replace the decaying counter with DGIM range queries end-to-end and upgrade Flajolet–
+       Martin to HyperLogLog for small windows.
+
+    • Recalibrate the risk score’s over-confident bins, then add drift-triggered retraining and a
+       countermeasure module that quarantines flagged hosts.
+
+                                                                   20
+References
+
+References
+
+   [1] J. Dean and S. Ghemawat, “MapReduce: Simplified data processing on large clusters,” Commu-
+        nications of the ACM, 51(1), 2008.
+
+   [2] M. Zaharia, M. Chowdhury, M. J. Franklin, S. Shenker and I. Stoica, “Spark: Cluster computing
+        with working sets,” USENIX HotCloud, 2010.
+
+   [3] B. H. Bloom, “Space/time trade-offs in hash coding with allowable errors,” Communications of
+        the ACM, 13(7), 1970.
+
+   [4] M. Datar, A. Gionis, P. Indyk and R. Motwani, “Maintaining stream statistics over sliding win-
+        dows,” SIAM Journal on Computing, 31(6), 2002.
+
+   [5] P. Flajolet and G. N. Martin, “Probabilistic counting algorithms for data base applications,” Jour-
+        nal of Computer and System Sciences, 31(2), 1985.
+
+   [6] V. D. Blondel, J.-L. Guillaume, R. Lambiotte and E. Lefebvre, “Fast unfolding of communities in
+        large networks,” Journal of Statistical Mechanics: Theory and Experiment, 2008.
+
+   [7] I. Sharafaldin, A. H. Lashkari and A. A. Ghorbani, “Toward generating a new intrusion detection
+        dataset and intrusion traffic characterization,” ICISSP, 2018.
+
+   [8] L. Breiman, “Random forests,” Machine Learning, 45(1), 2001.
+   [9] Apache Hadoop documentation, https://hadoop.apache.org; Apache Spark documentation,
+
+        https://spark.apache.org.
+ [10] MongoDB documentation, https://www.mongodb.com/docs; NetworkX documentation,
+
+        https://networkx.org.
+ [11] University of Mumbai, Rev-2019 ‘C’ Scheme syllabus, CSC702 Big Data Analytics and CSL702
+
+        Big Data Analytics Laboratory.
+ [12] Project documents: THREVIA-BDA-PRD.md and THREVIA/README.md.
+
+                                                                   21
+                              Acknowledgements
+
+I would like to express sincere gratitude to the project coordinator, project supervisor Ms. Prapti
+Sawant, and faculty mentors for their guidance, encouragement, and constructive feedback
+throughout the development of THREVIA. Their suggestions were instrumental in shaping the
+architecture of the big-data analytics platform, especially the MapReduce batch pipeline, the
+Spark MLlib training stage, and the streaming detection layer built around the Bloom Filter, the
+decaying window and the Flajolet–Martin estimator.
+
+I am deeply thankful to the Head of Department and all faculty members of the Department
+of Computer Engineering for providing resources, technical direction, and an academic envi-
+ronment that enabled this project to be completed successfully.
+
+I would also like to acknowledge the support of peers and collaborators who helped review the
+React dashboard, the Flask REST API, and the batch and streaming modules during different
+implementation stages, including testing of the replay harness, the alert feed and the Louvain
+graph view.
+
+I sincerely thank my family and friends for their patience, motivation, and continuous support.
+Their encouragement helped sustain momentum while implementing and validating a complete
+end-to-end big-data security-analytics platform.
+
+Finally, I extend heartfelt thanks to all contributors and test users who provided practical feed-
+back during evaluation. Their insights improved usability, stability, and overall system quality
+across both the React dashboard and the Flask pipeline service.
+

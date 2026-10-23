@@ -310,6 +310,23 @@ def api_classifier_explanations():
                     **{k: v for k, v in artifact.items() if k != "meta"}})
 
 
+@insights_bp.route("/api/forecast", methods=["GET"])
+def api_forecast():
+    """Per-host risk forecasting 5/10/15 minutes ahead from lag features.
+
+    Answers whether the DGIM/learned risk series is predictable far enough out
+    to pre-position, which is a different question from detection: it reports
+    skill relative to a persistence baseline because attacks arrive as
+    contiguous blocks, so copying the last value is a strong competitor.
+    """
+    artifact = read_artifact("eval/forecast.json")
+    if not artifact:
+        return jsonify({"available": False,
+                        "reason": "Run `python -m evaluation.forecast`"})
+    return jsonify({"available": True, "meta": _meta(artifact),
+                    **{k: v for k, v in artifact.items() if k != "meta"}})
+
+
 @insights_bp.route("/api/eval", methods=["GET"])
 def api_eval():
     names = {
@@ -320,6 +337,7 @@ def api_eval():
         "threshold_curve": "eval/threshold_curve.json",
         "calibration": "eval/calibration.json",
         "classifier_metrics": "eval/classifier_metrics.json",
+        "forecast": "eval/forecast.json",
     }
     results, generated = {}, []
     for key, filename in names.items():

@@ -1,0 +1,208 @@
+This is XeTeX, Version 3.141592653-2.6-0.999995 (MiKTeX 24.1) (preloaded format=xelatex.fmt)
+ restricted \write18 enabled.
+entering extended mode
+(report.tex
+LaTeX2e <2023-11-01> patch level 1
+L3 programming layer <2024-01-04>
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/base\article.cls
+Document Class: article 2023/05/17 v1.4n Standard LaTeX document class
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/base\size12.clo))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics\keyval.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/iftex\ifvtex.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/iftex\iftex.sty))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/geometry\geometry.cfg))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/fontspec\fontspec.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/l3packages/xparse\xpars
+e.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/l3kernel\expl3.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/l3backend\l3backend-xet
+ex.def)))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/fontspec\fontspec-xetex
+.sty (C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/base\fontenc.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/fontspec\fontspec.cfg))
+) (C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsmath.sty
+For additional information on amsmath, use the `?' option.
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amstext.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsgen.sty))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsbsy.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsmath\amsopn.sty))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amssymb.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\amsfonts.sty))
+ (C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphicx.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics\graphics.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics\trig.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\graphics.c
+fg)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics-def\xetex.def)
+))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/booktabs\booktabs.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/tools\array.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/enumitem\enumitem.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/xcolor\xcolor.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics-cfg\color.cfg)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/graphics\mathcolor.ltx)
+) (C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/float\float.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/caption\caption3.sty))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/setspace\setspace.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/titlesec\titlesec.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/fancyhdr\fancyhdr.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/listings\listings.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/listings\lstmisc.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/listings\listings.cfg))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hyperref.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/infwarerr\infwarerr.s
+ty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/kvsetkeys\kvsetkeys.sty
+)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/kvdefinekeys\kvdefine
+keys.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/pdfescape\pdfescape.s
+ty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/ltxcmds\ltxcmds.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/pdftexcmds\pdftexcmds
+.sty))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/hycolor\hycolor.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/letltxmacro\letltxmacro
+.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/auxhook\auxhook.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\nameref.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/refcount\refcount.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/gettitlestring\gettit
+lestring.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/kvoptions\kvoptions.sty
+)))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/etoolbox\etoolbox.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\pd1enc.def)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/intcalc\intcalc.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\puenc.def)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/url\url.sty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/bitset\bitset.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/bigintcalc\bigintcalc
+.sty))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/base\atbegshi-ltx.sty))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/hyperref\hxetex.def
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/stringenc\stringenc.s
+ty)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/rerunfilecheck\rerunfil
+echeck.sty
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/generic/uniquecounter\uniquec
+ounter.sty)))
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/listings\lstlang1.sty)
+(report.aux)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/base\ts1cmr.fd)
+*geometry* driver: auto-detecting
+*geometry* detected driver: xetex
+(report.out) (report.out)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsa.fd)
+(C:\Users\91966\AppData\Local\Programs\MiKTeX\tex/latex/amsfonts\umsb.fd)
+[1] [2] [3] [4] [5] [6] [7]
+Underfull \hbox (badness 10000) in paragraph at lines 399--399
+[]|\TU/TimesNewRoman(0)/b/n/10 MapReduce:
+
+Underfull \hbox (badness 10000) in paragraph at lines 399--399
+\TU/TimesNewRoman(0)/b/n/10 simplified data
+
+Underfull \hbox (badness 10000) in paragraph at lines 399--399
+\TU/TimesNewRoman(0)/b/n/10 processing on
+
+Underfull \hbox (badness 10000) in paragraph at lines 399--399
+\TU/TimesNewRoman(0)/m/n/10 Dean & Ghe-
+
+Underfull \hbox (badness 3482) in paragraph at lines 400--401
+\TU/TimesNewRoman(0)/m/n/10 value aggregation with fault tolerance;
+
+Underfull \hbox (badness 3590) in paragraph at lines 402--403
+[]|\TU/TimesNewRoman(0)/m/n/10 Batch only; THREVIA adds
+
+Underfull \hbox (badness 5417) in paragraph at lines 403--404
+[]|\TU/TimesNewRoman(0)/b/n/10 Spark: cluster
+
+Underfull \hbox (badness 3724) in paragraph at lines 403--404
+\TU/TimesNewRoman(0)/b/n/10 computing with
+
+Underfull \hbox (badness 10000) in paragraph at lines 403--404
+\TU/TimesNewRoman(0)/m/n/10 Zaharia et al.,
+
+Underfull \hbox (badness 10000) in paragraph at lines 407--408
+\TU/TimesNewRoman(0)/m/n/10 here with the Bloom/stream
+
+Underfull \hbox (badness 10000) in paragraph at lines 409--409
+[]|\TU/TimesNewRoman(0)/b/n/10 Space/time
+
+Underfull \hbox (badness 10000) in paragraph at lines 409--409
+\TU/TimesNewRoman(0)/b/n/10 trade-offs in
+
+Underfull \hbox (badness 10000) in paragraph at lines 409--409
+\TU/TimesNewRoman(0)/b/n/10 hash coding
+
+Underfull \hbox (badness 10000) in paragraph at lines 409--409
+\TU/TimesNewRoman(0)/b/n/10 with allowable
+
+Underfull \hbox (badness 10000) in paragraph at lines 414--415
+[]|\TU/TimesNewRoman(0)/b/n/10 Maintaining
+
+Underfull \hbox (badness 1033) in paragraph at lines 414--415
+\TU/TimesNewRoman(0)/b/n/10 stream statistics
+
+Underfull \hbox (badness 10000) in paragraph at lines 414--415
+\TU/TimesNewRoman(0)/b/n/10 over sliding
+
+Underfull \hbox (badness 10000) in paragraph at lines 419--419
+[]|\TU/TimesNewRoman(0)/b/n/10 Probabilistic
+
+Underfull \hbox (badness 10000) in paragraph at lines 419--419
+\TU/TimesNewRoman(0)/b/n/10 counting algo-
+
+Underfull \hbox (badness 1478) in paragraph at lines 419--419
+\TU/TimesNewRoman(0)/b/n/10 rithms for data
+
+Underfull \hbox (badness 10000) in paragraph at lines 419--419
+\TU/TimesNewRoman(0)/b/n/10 base applica-
+
+Underfull \hbox (badness 3281) in paragraph at lines 419--419
+\TU/TimesNewRoman(0)/m/n/10 Flajolet & Mar-
+
+Underfull \hbox (badness 10000) in paragraph at lines 424--425
+[]|\TU/TimesNewRoman(0)/b/n/10 Fast unfolding
+
+Underfull \hbox (badness 10000) in paragraph at lines 424--425
+\TU/TimesNewRoman(0)/b/n/10 of communities
+
+Underfull \hbox (badness 10000) in paragraph at lines 424--425
+\TU/TimesNewRoman(0)/b/n/10 in large net-
+
+Underfull \hbox (badness 10000) in paragraph at lines 424--425
+\TU/TimesNewRoman(0)/m/n/10 Blondel et al.,
+
+Underfull \hbox (badness 10000) in paragraph at lines 428--430
+[]|\TU/TimesNewRoman(0)/m/n/10 Offline graphs; THREVIA
+
+Underfull \hbox (badness 5175) in paragraph at lines 428--430
+\TU/TimesNewRoman(0)/m/n/10 feeds it a live attacker–host
+
+Underfull \hbox (badness 10000) in paragraph at lines 431--431
+[]|\TU/TimesNewRoman(0)/b/n/10 Toward gen-
+
+Underfull \hbox (badness 10000) in paragraph at lines 431--431
+\TU/TimesNewRoman(0)/b/n/10 erating a new
+
+Underfull \hbox (badness 3769) in paragraph at lines 431--431
+\TU/TimesNewRoman(0)/b/n/10 intrusion detec-
+
+Underfull \hbox (badness 10000) in paragraph at lines 435--435
+\TU/TimesNewRoman(0)/m/n/10 Breiman, 2001
+[8] [9] [10] [11] [12] [13] [14]
+Underfull \hbox (badness 10000) in paragraph at lines 696--698
+[]|\TU/TimesNewRoman(0)/m/n/10.95 Spark MLlib risk model, \TU/lmtt/m/n/10.95 ev
+aluation/ \TU/TimesNewRoman(0)/m/n/10.95 jobs,
+[15] [16] [17] [18] [19] [20]
+Underfull \hbox (badness 2617) in paragraph at lines 933--935
+[]\TU/TimesNewRoman(0)/m/n/10.95 MongoDB documentation, \TU/lmtt/m/n/10.95 http
+s://www.mongodb.com/docs\TU/TimesNewRoman(0)/m/n/10.95 ; NetworkX documentation
+,
+[21] [22] (report.aux) )
+(see the transcript file for additional information)
+Output written on report.pdf (22 pages).
+Transcript written on report.log.

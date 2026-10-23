@@ -11,7 +11,8 @@ from __future__ import annotations
 import time
 
 from evaluation import (calibration, classifier_metrics, complementarity,
-                        incidents, lead_time, leave_one_out, threshold_curve)
+                        forecast, incidents, lead_time, leave_one_out,
+                        threshold_curve)
 from evaluation.common import load_events, load_scores
 
 
@@ -35,6 +36,9 @@ def main():
 
     print("eval: early-warning lead time")
     lead_time.write()
+
+    print("eval: risk forecasting (5/10/15 min)")
+    forecast.write()
 
     print("eval: detector complementarity")
     complementarity.write()

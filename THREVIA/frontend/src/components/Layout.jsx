@@ -1,6 +1,6 @@
 import React from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
-import { LayoutDashboard, Search, Network, Bell, BrainCircuit, ShieldHalf, BookOpen, BarChart3 } from 'lucide-react';
+import { LayoutDashboard, Search, Network, Bell, BrainCircuit, ShieldHalf, BookOpen, BarChart3, TrendingUp } from 'lucide-react';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { to: '/network', label: 'Network', icon: Network },
   { to: '/alerts', label: 'Alerts', icon: Bell },
   { to: '/model', label: 'Model Insights', icon: BrainCircuit },
+  { to: '/forecast', label: 'Forecast', icon: TrendingUp },
   { to: '/benchmarks', label: 'Benchmarks', icon: BarChart3 },
   { to: '/how-it-works', label: 'How It Works', icon: BookOpen },
 ];
