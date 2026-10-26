@@ -24,33 +24,48 @@ export default function useThreviaData() {
     return params.toString();
   }, [filters]);
 
-  const fetchData = useCallback(async () => {
+  const fetchStreamData = useCallback(async () => {
     try {
       const query = buildQuery();
-      const [metricsRes, tsRes, alertsRes, incidentsRes, graphRes] = await Promise.all([
+      const [metricsRes, tsRes, alertsRes, incidentsRes] = await Promise.all([
         fetch(`${API_BASE}/api/metrics?${query}`),
         fetch(`${API_BASE}/api/timeseries?${query}`),
         fetch(`${API_BASE}/api/alerts?${query}`),
-        fetch(`${API_BASE}/api/incidents?${query}`),
-        fetch(`${API_BASE}/api/graph`)
+        fetch(`${API_BASE}/api/incidents?${query}`)
       ]);
       setMetrics(await metricsRes.json());
       setTimeseries(await tsRes.json());
       setAlerts(await alertsRes.json());
       setIncidents(await incidentsRes.json());
-      setGraphData(await graphRes.json());
     } catch (err) {
-      console.error('Error fetching THREVIA data:', err);
+      console.error('Error fetching stream data:', err);
     } finally {
       setLoading(false);
     }
   }, [buildQuery]);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
-  useEffect(() => {
-    const interval = setInterval(fetchData, 5000);
-    return () => clearInterval(interval);
-  }, [fetchData]);
+  const fetchGraphData = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/graph`);
+      const data = await res.json();
+      setGraphData(data);
+    } catch (err) {
+      console.error('Error fetching graph data:', err);
+    }
+  }, []);
 
-  return { metrics, timeseries, alerts, incidents, graphData, loading };
+  // Initial load: fetch telemetry & graph topology
+  useEffect(() => {
+    fetchStreamData();
+    fetchGraphData();
+  }, [fetchStreamData, fetchGraphData]);
+
+  // Stream polling: poll real-time metrics/alerts every 5s (graph topology is static)
+  useEffect(() => {
+    const interval = setInterval(fetchStreamData, 5000);
+    return () => clearInterval(interval);
+  }, [fetchStreamData]);
+
+  return { metrics, timeseries, alerts, incidents, graphData, loading, refreshGraph: fetchGraphData };
 }
+
