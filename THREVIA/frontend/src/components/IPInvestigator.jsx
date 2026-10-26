@@ -4,15 +4,44 @@ import HostInsights from './HostInsights';
 
 const API_BASE = 'http://localhost:5001';
 
+const PRESET_IPS = [
+  {
+    category: 'Attackers & Compromised Hosts',
+    type: 'attack',
+    icon: ShieldAlert,
+    ips: [
+      { ip: '172.16.0.1', label: 'Multi-Vector Attacker', desc: 'DoS, PortScan, BruteForce (28k events)' },
+      { ip: '192.168.10.8', label: 'Infiltration / Botnet', desc: 'Internal infected host (3.1k events)' },
+      { ip: '192.168.10.5', label: 'Compromised Botnet Host', desc: 'Active botnet traffic (2.3k events)' },
+      { ip: '205.174.165.73', label: 'External C2 Server', desc: 'Command & Control server (688 events)' },
+      { ip: '192.168.10.14', label: 'Botnet Client', desc: 'Malware worker (2.1k events)' },
+    ],
+  },
+  {
+    category: 'Benign Internal Hosts',
+    type: 'benign',
+    icon: ShieldCheck,
+    ips: [
+      { ip: '192.168.10.3', label: 'DNS Server', desc: 'High PageRank, 4.3k clean events' },
+      { ip: '192.168.10.50', label: 'Web Server', desc: '1.1k clean HTTP/HTTPS flows' },
+      { ip: '192.168.10.25', label: 'Client Workstation', desc: '1.4k regular workstation flows' },
+      { ip: '192.168.10.51', label: 'Database Host', desc: '965 clean database queries' },
+    ],
+  },
+];
+
 const IPInvestigator = ({ initialIp = '' }) => {
   const [ip, setIp] = useState(initialIp);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
-  const investigate = async () => {
-    const target = ip.trim();
+  const investigate = async (targetIp) => {
+    const target = (targetIp !== undefined ? targetIp : ip).trim();
     if (!target) return;
+    if (targetIp !== undefined) {
+      setIp(target);
+    }
     setLoading(true);
     setError(null);
     try {
@@ -30,7 +59,7 @@ const IPInvestigator = ({ initialIp = '' }) => {
 
   useEffect(() => {
     if (initialIp) {
-      investigate();
+      investigate(initialIp);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialIp]);
@@ -54,9 +83,44 @@ const IPInvestigator = ({ initialIp = '' }) => {
           onChange={(e) => setIp(e.target.value)}
           onKeyDown={handleKeyDown}
         />
-        <button type="button" onClick={investigate} disabled={loading}>
+        <button type="button" onClick={() => investigate()} disabled={loading}>
           {loading ? 'Searching...' : 'Investigate'}
         </button>
+      </div>
+
+      <div className="quick-presets-panel">
+        <div className="quick-presets-title">
+          <span>Quick Select Targets:</span>
+          <span className="quick-presets-hint">Click an IP to load Bloom filter verdict & event history</span>
+        </div>
+
+        <div className="quick-presets-groups">
+          {PRESET_IPS.map((group) => (
+            <div key={group.category} className={`quick-preset-group group-${group.type}`}>
+              <div className="preset-group-header">
+                <group.icon size={14} />
+                <span>{group.category}</span>
+              </div>
+              <div className="preset-chips">
+                {group.ips.map((item) => {
+                  const isActive = ip.trim() === item.ip;
+                  return (
+                    <button
+                      key={item.ip}
+                      type="button"
+                      className={`preset-chip chip-${group.type} ${isActive ? 'active' : ''}`}
+                      onClick={() => investigate(item.ip)}
+                      title={`${item.label} — ${item.desc}`}
+                    >
+                      <span className="chip-ip mono">{item.ip}</span>
+                      <span className="chip-label">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
       {error && <p className="investigator-error">{error}</p>}
