@@ -1,23 +1,90 @@
 {
   "trained": true,
-  "sample_count": 1370,
-  "accuracy": 0.9927,
-  "f1_score": 0.9891,
-  "feature_importance": {
-    "total_bytes_sent": 0.2135,
-    "total_bytes_recv": 0.1975,
-    "total_duration": 0.1449,
-    "connection_count": 0.3526,
-    "avg_bytes_sent": 0.0199,
-    "avg_bytes_recv": 0.0716
+  "sample_count": 3372,
+  "accuracy": 0.992261,
+  "f1_score": 0.989598,
+  "roc_auc": 0.862492,
+  "pr_auc": 0.654852,
+  "confusion_matrix": {
+    "labels": [
+      "BENIGN",
+      "attacker"
+    ],
+    "matrix": [
+      [
+        1152,
+        0
+      ],
+      [
+        9,
+        2
+      ]
+    ],
+    "tn": 1152,
+    "fp": 0,
+    "fn": 9,
+    "tp": 2
   },
-  "silhouette_score": 0.6146,
+  "per_class": [
+    {
+      "class": "BENIGN",
+      "precision": 0.992248,
+      "recall": 1.0,
+      "f1": 0.996109,
+      "support": 1152
+    },
+    {
+      "class": "attacker",
+      "precision": 1.0,
+      "recall": 0.181818,
+      "f1": 0.307692,
+      "support": 11
+    }
+  ],
+  "class_counts": {
+    "train": {
+      "BENIGN": 2207,
+      "attacker": 2
+    },
+    "test": {
+      "BENIGN": 1152,
+      "attacker": 11
+    },
+    "all": {
+      "BENIGN": 3359,
+      "attacker": 13
+    }
+  },
+  "imbalance_note": "Accuracy is dominated by BENIGN rows; the attacker class has only 13 of 3372 aggregated rows. PR-AUC and per-class recall are the useful numbers here.",
+  "split": {
+    "method": "temporal by date, no random split",
+    "train_dates": [
+      "2017-07-03",
+      "2017-07-04",
+      "2017-07-05"
+    ],
+    "test_dates": [
+      "2017-07-06",
+      "2017-07-07"
+    ],
+    "train_rows": 2209,
+    "test_rows": 1163
+  },
+  "feature_importance": {
+    "total_bytes_sent": 0.29118,
+    "connection_count": 0.286035,
+    "total_duration": 0.230825,
+    "total_bytes_recv": 0.102452,
+    "avg_bytes_recv": 0.087441,
+    "avg_bytes_sent": 0.002066
+  },
+  "silhouette_score": 0.632657,
   "cluster_counts": {
-    "0": 448,
-    "1": 28,
-    "2": 520,
-    "3": 374
+    "0": 69,
+    "1": 1091,
+    "2": 1036,
+    "3": 1176
   },
   "k": 4,
-  "trained_at": "2026-10-14T06:13:27.686408"
+  "trained_at": "2026-10-26T22:01:35+00:00"
 }

@@ -70,7 +70,12 @@ const Model = () => {
       <div className="glass-panel model-train-panel">
         <div>
           <h3>Train / Refresh Model</h3>
-          <span className="panel-hint">Lightweight scikit-learn pass with Spark MLlib consistency</span>
+          <span className="panel-hint">
+            Lightweight scikit-learn pass with Spark MLlib consistency
+            {(metrics?.generated_at || metrics?.trained_at) && (
+              <> · Last updated: <strong>{new Date(metrics.generated_at || metrics.trained_at).toLocaleString()}</strong></>
+            )}
+          </span>
         </div>
         <button className="train-btn" onClick={trainModel} disabled={training}>
           <RefreshCw size={16} className={training ? 'spin-icon' : ''} />
