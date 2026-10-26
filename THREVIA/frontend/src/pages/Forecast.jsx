@@ -100,13 +100,7 @@ const Forecast = () => {
     <div className="page">
       <header className="page-header">
         <h2>Risk Forecasting</h2>
-        <p>
-          The detector and risk engine look <em>backwards</em> — they score what a host has
-          already done. This page asks the other question: can the DGIM-based risk series
-          predict a host's risk <em>5, 10 and 15 minutes ahead</em>, so an operator can
-          pre-position instead of react. Every number is read from{' '}
-          <code>artifacts/eval/forecast.json</code> by <code>python -m evaluation.forecast</code>.
-        </p>
+        <p>Time-series risk projection across predictive horizons (5, 10, 15 min)</p>
       </header>
 
       {!data ? (
@@ -121,14 +115,9 @@ const Forecast = () => {
           <div className="glass-panel" style={{ marginBottom: 16 }}>
             <div className="panel-header">
               <AlertTriangle size={22} />
-              What this measures — and what it does not
+              Evaluation Parameters
+              <span className="panel-hint">Target: {data.target} · Grid: {data.window_minutes}m</span>
             </div>
-            <p className="source-note">{data.not_a_detection_claim}</p>
-            <p className="source-note">
-              Target: <strong>{data.target}</strong>. {data.hosts_forecast} hosts with at least{' '}
-              {data.min_host_windows} scored windows, on a {data.window_minutes}-minute grid.
-              Lag order {data.lag_windows_selected} windows, chosen on the validation day only.
-            </p>
             <div className="insight-stats risk-eval-stats">
               <div>
                 <span><Clock3 size={12} /> Furthest horizon</span>
@@ -138,24 +127,20 @@ const Forecast = () => {
               <div>
                 <span>Test windows</span>
                 <strong>{(summary[0]?.n ?? 0).toLocaleString()}</strong>
-                <small>Friday, never fitted on</small>
+                <small>Friday holdout</small>
               </div>
               <div>
-                <span><TrendingUp size={12} /> Any model beats persistence?</span>
+                <span><TrendingUp size={12} /> Beats persistence?</span>
                 <strong>{anyBeats ? 'Yes' : 'No'}</strong>
-                <small>see the verdict below</small>
+                <small>autocorrelation check</small>
               </div>
             </div>
-            <p className="source-note">
-              Split: {data.splits?.train} → train, {data.splits?.val} → tune,{' '}
-              {data.splits?.test} → report.
-            </p>
           </div>
 
           <div className="glass-panel" style={{ marginBottom: 16 }}>
             <div className="panel-header">
               <TrendingUp size={22} />
-              Forecast error by horizon — MAE, lower is better
+              Forecast error by horizon (MAE)
             </div>
             <ResponsiveContainer width="100%" height={280}>
               <BarChart data={maeChart} margin={{ top: 8, right: 12, left: -18, bottom: 4 }}>
@@ -172,10 +157,6 @@ const Forecast = () => {
                 ))}
               </BarChart>
             </ResponsiveContainer>
-            <p className="source-note">
-              The <strong>persistence</strong> bar is the one that matters: it is simply "risk now
-              is risk then". A learned model only earns its place by beating it.
-            </p>
           </div>
 
           <div className="glass-panel" style={{ marginBottom: 16 }}>
@@ -288,7 +269,6 @@ const Forecast = () => {
                           dot={false} name="AR(p) forecast" />
                   </LineChart>
                 </ResponsiveContainer>
-                <p className="source-note">{exemplar.note}</p>
               </>
             )}
           </div>
@@ -296,34 +276,27 @@ const Forecast = () => {
           <div className="glass-panel">
             <div className="panel-header">
               <AlertTriangle size={22} />
-              Verdict
+              Forecasting Analysis Verdict
             </div>
-            {anyBeats ? (
-              <p className="source-note">
-                At least one learned arm beats persistence at some horizon. See the skill column
-                above for where.
-              </p>
-            ) : (
-              <p className="source-note">
-                <strong>No learned model beats persistence at any horizon.</strong> The risk series
-                is genuinely predictable {leadMinutes} minutes out — persistence scores MAE{' '}
-                {fmt(furthestBlock?.models?.persistence?.mae)} against
-                the zero baseline's{' '}
-                {fmt(furthestBlock?.models?.zero?.mae)}, and{' '}
-                {fmt(furthestBlock?.models?.persistence?.mae_elevated)} vs{' '}
-                {fmt(furthestBlock?.models?.zero?.mae_elevated)} on
-                elevated windows. But that predictability is autocorrelation, not learnable dynamics:
-                attacks here arrive as contiguous blocks of windows, so “risk now equals risk in {''}
-                {leadMinutes} minutes” is already close to optimal. Reported as measured rather than
-                dressed up — the honest operational conclusion is that this horizon is predictable,
-                but a model adds nothing over copying the last value.
-              </p>
-            )}
-            <ul style={{ margin: '12px 0 0', paddingLeft: 20, lineHeight: 1.7, fontSize: '0.86rem' }}>
-              {(data.threats_to_validity || []).map((threat) => (
-                <li key={threat}>{threat}</li>
-              ))}
-            </ul>
+            <div className="insight-stats">
+              <div>
+                <span>Model vs Baseline</span>
+                <strong style={{ color: anyBeats ? 'var(--accent-success)' : 'var(--accent-warning)' }}>
+                  {anyBeats ? 'Learned model beats persistence' : 'Persistence baseline wins'}
+                </strong>
+                <small>{anyBeats ? 'Skill gain observed' : 'High autocorrelation across burst windows'}</small>
+              </div>
+              <div>
+                <span>Persistence MAE</span>
+                <strong>{fmt(furthestBlock?.models?.persistence?.mae)}</strong>
+                <small>Zero baseline: {fmt(furthestBlock?.models?.zero?.mae)}</small>
+              </div>
+              <div>
+                <span>Elevated Window MAE</span>
+                <strong>{fmt(furthestBlock?.models?.persistence?.mae_elevated)}</strong>
+                <small>Zero baseline: {fmt(furthestBlock?.models?.zero?.mae_elevated)}</small>
+              </div>
+            </div>
           </div>
         </>
       )}

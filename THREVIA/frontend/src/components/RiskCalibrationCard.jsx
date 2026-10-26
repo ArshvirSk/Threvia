@@ -135,10 +135,6 @@ const RiskCalibrationCard = () => {
                   <Scatter data={calibration.bins} fill="#0284c7" fillOpacity={0.75} />
                 </ScatterChart>
               </ResponsiveContainer>
-              <p className="source-note">
-                Points above the dashed line mean the score under-predicts the attack rate; below means it
-                over-predicts. Bubble size is the number of windows in that score range.
-              </p>
             </div>
 
             <div>
@@ -204,11 +200,6 @@ const RiskCalibrationCard = () => {
                   />
                 </LineChart>
               </ResponsiveContainer>
-
-              <p className="source-note">
-                {data.budget_definition} Recall counts attacked host-windows at or above the threshold;
-                benign false alarms use Friday benign windows. The slider moves along the same artifact curve.
-              </p>
             </div>
           </div>
         </>

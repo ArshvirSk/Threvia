@@ -76,10 +76,7 @@ const AlertsPage = () => {
     <div className="page">
       <header className="page-header">
         <h2>Alerts</h2>
-        <p>
-          DGIM decaying-window alerts, host-relative severity tiers, and incident compression.
-          Every number is recomputed from the same event stream and eval artifacts.
-        </p>
+        <p>Real-time DGIM alerts, severity tiers, and incident clustering</p>
       </header>
 
       <ControlsPanel filters={filters} onChange={setFilters} />
@@ -248,10 +245,9 @@ const AlertsPage = () => {
           </div>
         )}
         {incidents?.available && (incidents.incidents || []).length > 12 && (
-          <p className="source-note">
-            Showing the 12 highest-severity incidents of {incidents.incidents.length}; the summary counts
-            cover all of them. Each incident shown has an export button.
-          </p>
+          <span className="panel-hint" style={{ marginTop: '0.5rem', display: 'block', fontSize: '0.75rem' }}>
+            Showing 12 highest-severity of {incidents.incidents.length} total incidents
+          </span>
         )}
       </div>
     </div>

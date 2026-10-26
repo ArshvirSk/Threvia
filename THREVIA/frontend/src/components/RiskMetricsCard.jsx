@@ -117,18 +117,9 @@ const RiskMetricsCard = () => {
             </div>
           </div>
 
-          <p className="source-note">
-            {data.model?.backend === 'spark-mllib' ? 'Spark MLlib' : 'scikit-learn fallback'} ·
-            {' '}{data.dataset?.host_window_rows?.toLocaleString()} host-windows ·
-            {' '}{data.dataset?.hosts?.toLocaleString()} hosts ·
-            positive rate {pct(data.dataset?.label_positive_rate)} ·
-            generated {new Date(data.generated_at).toLocaleString()}.
-          </p>
-          <p className="source-note">
-            Where the learned model wins: {learnedWins.length ? learnedWins.join(', ') : 'none on these metrics'}.
-            Where it does not: {heuristicWins.length ? heuristicWins.join(', ') : 'none'}. Reported as measured;
-            the heuristic is not tuned away to protect the learned model.
-          </p>
+          <span className="panel-hint" style={{ marginTop: '0.6rem', display: 'block', fontSize: '0.75rem' }}>
+            {data.model?.backend === 'spark-mllib' ? 'Spark MLlib' : 'scikit-learn'} · {data.dataset?.host_window_rows?.toLocaleString()} host-windows · Positive rate {pct(data.dataset?.label_positive_rate)}
+          </span>
         </>
       )}
     </div>

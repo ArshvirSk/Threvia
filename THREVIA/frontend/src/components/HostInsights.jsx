@@ -142,10 +142,9 @@ const HostInsights = ({ result }) => {
                       <span className="contribution-value">{Number(item.shap).toFixed(3)}</span>
                     </div>
                   ))}
-                  <p className="source-note">
-                    SHAP ({explanation.method}) for the window starting {shortTime(explanation.explanation.window_start)}.
-                    Positive values push the risk up; negative values push it down.
-                  </p>
+                  <span className="panel-hint" style={{ marginTop: '0.5rem', display: 'block', fontSize: '0.75rem' }}>
+                    SHAP attribution ({explanation.method}) · {shortTime(explanation.explanation.window_start)}
+                  </span>
                 </>
               ) : fallbackRows.length > 0 ? (
                 <>
@@ -161,9 +160,9 @@ const HostInsights = ({ result }) => {
                       <span className="contribution-value">{indicator.contribution.toFixed(3)}</span>
                     </div>
                   ))}
-                  <p className="source-note">
-                    SHAP artifact unavailable; showing Random-Forest importance × standardised feature value instead.
-                  </p>
+                  <span className="panel-hint" style={{ marginTop: '0.5rem', display: 'block', fontSize: '0.75rem' }}>
+                    Feature importance × standardized value
+                  </span>
                 </>
               ) : (
                 <p className="source-note">No explanation data for this window.</p>

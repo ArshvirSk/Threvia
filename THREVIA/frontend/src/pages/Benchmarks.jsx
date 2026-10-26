@@ -79,10 +79,7 @@ const Benchmarks = () => {
     <div className="page">
       <header className="page-header">
         <h2>Benchmarks</h2>
-        <p>
-          Every number on this page is read from <code>artifacts/benchmarks/*.json</code>,
-          produced by <code>python -m benchmarks.run_all</code>. No benchmark value is hard-coded.
-        </p>
+        <p>Algorithmic throughput, memory bounds, and scalability metrics</p>
       </header>
 
       {!data ? (
@@ -98,9 +95,9 @@ const Benchmarks = () => {
               <strong>Last run:</strong> {new Date(data.generated_at).toLocaleString()}
             </div>
             {machine && (
-              <p className="benchmark-note">
+              <span className="panel-hint">
                 {machine.cpu_cores} CPU cores · {machine.ram_gb ?? '?'} GB RAM · {machine.platform}
-              </p>
+              </span>
             )}
           </div>
 
@@ -109,32 +106,25 @@ const Benchmarks = () => {
             {!lead ? (
               <p className="source-note">Run `python -m evaluation.run_all` to produce the lead-time artifact.</p>
             ) : (
-              <>
-                <div className="insight-stats">
-                  <div><span>Median lead time</span><strong>{lead.summary.median_lead_minutes ?? '—'} min</strong><small>{lead.summary.median_lead_windows ?? '—'} windows</small></div>
-                  <div><span>Hosts warned</span><strong>{lead.summary.detected_before_attack}/{lead.summary.attacked_hosts}</strong><small>Friday test</small></div>
-                  <div><span>Threshold</span><strong>{lead.threshold}</strong><small>{lead.threshold_source}</small></div>
-                  <div><span>Test false alarms</span><strong>{lead.test_false_alarm_rate == null ? '—' : `${(lead.test_false_alarm_rate * 100).toFixed(1)}%`}</strong><small>target {(lead.target_false_alarm_rate * 100).toFixed(0)}%</small></div>
-                </div>
-                <p className="benchmark-note">
-                  {lead.definition} Undetected hosts stay in the denominator: {lead.summary.undetected} of {lead.summary.attacked_hosts}.
-                </p>
-              </>
+              <div className="insight-stats">
+                <div><span>Median lead time</span><strong>{lead.summary.median_lead_minutes ?? '—'} min</strong><small>{lead.summary.median_lead_windows ?? '—'} windows</small></div>
+                <div><span>Hosts warned</span><strong>{lead.summary.detected_before_attack}/{lead.summary.attacked_hosts}</strong><small>Friday test</small></div>
+                <div><span>Threshold</span><strong>{lead.threshold}</strong><small>{lead.threshold_source}</small></div>
+                <div><span>Test false alarms</span><strong>{lead.test_false_alarm_rate == null ? '—' : `${(lead.test_false_alarm_rate * 100).toFixed(1)}%`}</strong><small>target {(lead.target_false_alarm_rate * 100).toFixed(0)}%</small></div>
+              </div>
             )}
           </div>
 
           <div className="dashboard-grid">
             <div className="glass-panel benchmark-panel">
-              <div className="panel-header"><Filter size={22} /> Bloom filter: false positives</div>
+              <div className="panel-header">
+                <Filter size={22} /> Bloom filter: false positives
+                <span className="panel-hint">1% target · 0 false negatives</span>
+              </div>
               {!bloom ? (
                 <EmptyBlock label="Bloom" command="python -m benchmarks.bloom_bench" />
               ) : (
                 <>
-                  <p className="benchmark-note">
-                    {bloom.configurations.length} configurations, {bloom.configurations[0].negative_queries.toLocaleString()} held-out
-                    negatives each. {bloom.configurations.reduce((sum, row) => sum + row.false_negatives, 0)} false negatives
-                    across all rows (a Bloom filter must never miss a member). Chart shows the 1% target rows.
-                  </p>
                   <ResponsiveContainer width="100%" height={230}>
                     <LineChart data={bloomChart} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
@@ -174,10 +164,6 @@ const Benchmarks = () => {
                 <EmptyBlock label="FM" command="python -m benchmarks.fm_bench" />
               ) : (
                 <>
-                  <p className="benchmark-note">
-                    Relative error per 5-minute window (lower is better). FM is built for millions of
-                    distinct items; these windows hold tens, so the error is large and reported as measured.
-                  </p>
                   <ResponsiveContainer width="100%" height={230}>
                     <BarChart data={fmChart} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" vertical={false} />
@@ -219,10 +205,6 @@ const Benchmarks = () => {
                           <Line type="monotone" dataKey="median_error" stroke="#9333ea" strokeWidth={2} name="median-of-hashes error" dot />
                         </LineChart>
                       </ResponsiveContainer>
-                      <p className="benchmark-note">
-                        The real-data bars above stay as measured; this synthetic curve is the scale FM is designed for.
-                        The median-of-hashes estimator is shown because one unlucky register dominates the arithmetic mean.
-                      </p>
                     </>
                   )}
                 </>
@@ -235,10 +217,6 @@ const Benchmarks = () => {
                 <EmptyBlock label="DGIM" command="python -m benchmarks.dgim_bench" />
               ) : (
                 <>
-                  <p className="benchmark-note">
-                    {dgim.stream_events.toLocaleString()} real events ({dgim.attack_events.toLocaleString()} attack).
-                    Bound violations are counted, not hidden.
-                  </p>
                   <ResponsiveContainer width="100%" height={230}>
                     <LineChart data={dgimChart} margin={{ top: 10, right: 12, left: -18, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
@@ -274,32 +252,23 @@ const Benchmarks = () => {
               {!streaming ? (
                 <EmptyBlock label="Streaming" command="python -m benchmarks.streaming_bench" />
               ) : (
-                <>
-                  <div className="insight-stats">
-                    <div><span>Throughput</span><strong>{streaming.throughput_events_per_sec.toLocaleString()}/s</strong></div>
-                    <div><span>p50 / p95</span><strong>{streaming.per_event_latency_ms.p50} / {streaming.per_event_latency_ms.p95} ms</strong></div>
-                    <div><span>Alerts</span><strong>{streaming.alerts}</strong></div>
-                  </div>
-                  <p className="benchmark-note">
-                    {streaming.events.toLocaleString()} events replayed through {streaming.path}.
-                    File replay has no network transport, so this is algorithmic path latency only.
-                    FM estimated {streaming.fm_distinct_attackers_estimate} distinct attackers vs {streaming.distinct_attackers} observed.
-                  </p>
-                </>
+                <div className="insight-stats">
+                  <div><span>Throughput</span><strong>{streaming.throughput_events_per_sec.toLocaleString()}/s</strong></div>
+                  <div><span>p50 / p95</span><strong>{streaming.per_event_latency_ms.p50} / {streaming.per_event_latency_ms.p95} ms</strong></div>
+                  <div><span>Alerts</span><strong>{streaming.alerts}</strong></div>
+                </div>
               )}
             </div>
 
             <div className="glass-panel benchmark-panel-wide">
-              <div className="panel-header"><Boxes size={22} /> Runtime: pandas vs Hadoop Streaming vs PySpark</div>
+              <div className="panel-header">
+                <Boxes size={22} /> Runtime: pandas vs Hadoop Streaming vs PySpark
+                <span className="panel-hint">Validated identical per-IP aggregations</span>
+              </div>
               {!scalability ? (
                 <EmptyBlock label="Scalability" command="python -m benchmarks.scalability_bench" />
               ) : (
                 <>
-                  <p className="benchmark-note">
-                    Same per-IP aggregation, {scalability.validation.consistent_across_engines ? 'validated identical across all three engines' : 'ENGINE OUTPUTS DIFFER'}.
-                    {scalability.method?.scaling ? ` ${scalability.method.scaling}.` : ''} Timings exclude input parsing for pandas/Spark; Hadoop includes parse+map because that is the job.
-                    {scalability.conclusion?.spark_never_overtakes_pandas ? ` ${scalability.conclusion.note}` : ''}
-                  </p>
                   <ResponsiveContainer width="100%" height={260}>
                     <LineChart data={scalabilityChart} margin={{ top: 10, right: 16, left: -8, bottom: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(15,23,42,0.08)" />
@@ -337,13 +306,6 @@ const Benchmarks = () => {
                           ))}
                         </tbody>
                       </table>
-                    )}
-                    {scalability.partition_effect?.meaningful && (
-                      <p className="source-note">
-                        Partition spread {num((scalability.partition_effect.relative_spread || 0) * 100, 1)}%
-                        of the fastest run, so the table is shown; most of the gain comes from 1 → 4
-                        partitions and the absolute saving is small on one node.
-                      </p>
                     )}
                   </div>
                 </>

@@ -64,21 +64,13 @@ const Model = () => {
     <div className="page">
       <header className="page-header">
         <h2>Model Insights</h2>
-        <p>
-          Random Forest classification + K-Means anomaly clustering on aggregated per-IP features.
-          The interactive retrain uses the temporal Mon–Wed / Thu–Fri split, not a random split.
-        </p>
+        <p>Random Forest classification and K-Means anomaly clustering</p>
       </header>
 
       <div className="glass-panel model-train-panel">
         <div>
           <h3>Train / Refresh Model</h3>
-          <p className="model-train-note">
-            Runs a lightweight scikit-learn Random Forest + K-Means pass over
-            data/processed/aggregated_features.json and writes the same
-            artifacts/eval/classifier_metrics.json the page reads on load.
-            batch/spark_ml.py remains the distributed Spark path.
-          </p>
+          <span className="panel-hint">Lightweight scikit-learn pass with Spark MLlib consistency</span>
         </div>
         <button className="train-btn" onClick={trainModel} disabled={training}>
           <RefreshCw size={16} className={training ? 'spin-icon' : ''} />
@@ -136,11 +128,9 @@ const Model = () => {
             </div>
           </div>
 
-          <p className="source-note">
-            {metrics.imbalance_note || 'Class imbalance note unavailable.'}{' '}
-            Split: {metrics.split?.method || '—'} · train {metrics.split?.train_rows?.toLocaleString() ?? '—'} rows,
-            test {metrics.split?.test_rows?.toLocaleString() ?? '—'} rows.
-          </p>
+          <span className="panel-hint" style={{ display: 'block', margin: '0.5rem 0 1rem' }}>
+            Split: {metrics.split?.method || '—'} · Train: {metrics.split?.train_rows?.toLocaleString() ?? '—'} rows · Test: {metrics.split?.test_rows?.toLocaleString() ?? '—'} rows
+          </span>
 
           <div className="dashboard-grid">
             <div className="glass-panel benchmark-panel">
@@ -174,16 +164,15 @@ const Model = () => {
                   ))}
                 </tbody>
               </table>
-              <p className="source-note">
-                Class counts — train: BENIGN {metrics.class_counts?.train?.BENIGN ?? '—'},
-                attacker {metrics.class_counts?.train?.attacker ?? '—'};
-                test: BENIGN {metrics.class_counts?.test?.BENIGN ?? '—'},
-                attacker {metrics.class_counts?.test?.attacker ?? '—'}.
-              </p>
             </div>
 
             <div className="glass-panel benchmark-panel">
-              <div className="panel-header"><BrainCircuit size={22} /> Classifier explanations (SHAP)</div>
+              <div className="panel-header">
+                <BrainCircuit size={22} /> Classifier explanations (SHAP)
+                {classifierExplain?.available && (
+                  <span className="panel-hint">{classifierExplain.method} · target {classifierExplain.target}</span>
+                )}
+              </div>
               {!classifierExplain ? (
                 <p className="benchmark-note">Loading classifier explanations…</p>
               ) : !classifierExplain.available ? (
@@ -193,9 +182,6 @@ const Model = () => {
                 </div>
               ) : (
                 <>
-                  <p className="benchmark-note">
-                    {classifierExplain.method} · target {classifierExplain.target}.
-                  </p>
                   <div className="insight-stats">
                     <div>
                       <span>Surrogate accuracy</span>
@@ -214,10 +200,6 @@ const Model = () => {
                       </small>
                     </div>
                   </div>
-                  <p className="source-note">
-                    Fidelity compares hard labels from the surrogate and the Spark MLlib model on the same
-                    temporal test rows. It is not the surrogate's accuracy against ground truth.
-                  </p>
                   <table className="mini-table">
                     <thead>
                       <tr><th>Host</th><th>P(attacker)</th><th>Top contributions</th></tr>
@@ -238,10 +220,6 @@ const Model = () => {
                       ))}
                     </tbody>
                   </table>
-                  <p className="source-note">
-                    {classifierExplain.model_note} Max additivity error{' '}
-                    {Number(classifierExplain.validation?.max_additivity_error).toExponential(2)}.
-                  </p>
                 </>
               )}
             </div>
@@ -249,45 +227,40 @@ const Model = () => {
 
           <div className="dashboard-grid">
             <div className="glass-panel benchmark-panel-wide">
-              <div className="panel-header"><ShieldQuestion size={22} /> Unseen attacks: leave-one-class-out</div>
+              <div className="panel-header">
+                <ShieldQuestion size={22} /> Unseen attacks: leave-one-class-out
+                <span className="panel-hint">Holdout anomaly distance vs 5% target</span>
+              </div>
               {!leaveOneOut ? (
                 <p className="source-note">Run `python -m evaluation.run_all` to produce this table.</p>
               ) : (
-                <>
-                  <p className="benchmark-note">
-                    For each class, the scaler, K-Means and classifier are refit without it. Detection is the
-                    share of held-out rows above the anomaly distance threshold; false alarms are measured on
-                    benign rows at the same 5% target.
-                  </p>
-                  <table className="benchmark-table">
-                    <thead>
-                      <tr><th>Class held out</th><th>Rows</th><th>Hosts</th><th>Anomaly detection</th><th>Benign FA</th><th>Classifier detection</th></tr>
-                    </thead>
-                    <tbody>
-                      {(leaveOneOut.results || []).map((row) => (
-                        <tr key={row.class}>
-                          <td>{row.class}</td>
-                          <td className="num">{row.held_out_rows}</td>
-                          <td className="num">{row.held_out_hosts}</td>
-                          <td className="num">{pct(row.detection_rate)}</td>
-                          <td className="num">{pct(row.false_alarm_rate_benign)}</td>
-                          <td className="num">{pct(row.classifier_detection_rate)}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <p className="source-note">
-                    {leaveOneOut.scope} Rows and hosts are shown per class: where they are 1, the rate is a
-                    single observation, not a stable estimate.
-                  </p>
-                </>
+                <table className="benchmark-table">
+                  <thead>
+                    <tr><th>Class held out</th><th>Rows</th><th>Hosts</th><th>Anomaly detection</th><th>Benign FA</th><th>Classifier detection</th></tr>
+                  </thead>
+                  <tbody>
+                    {(leaveOneOut.results || []).map((row) => (
+                      <tr key={row.class}>
+                        <td>{row.class}</td>
+                        <td className="num">{row.held_out_rows}</td>
+                        <td className="num">{row.held_out_hosts}</td>
+                        <td className="num">{pct(row.detection_rate)}</td>
+                        <td className="num">{pct(row.false_alarm_rate_benign)}</td>
+                        <td className="num">{pct(row.classifier_detection_rate)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               )}
             </div>
           </div>
 
           <div className="dashboard-grid">
             <div className="glass-panel benchmark-panel-wide">
-              <div className="panel-header"><Layers size={22} /> Detector complementarity</div>
+              <div className="panel-header">
+                <Layers size={22} /> Detector complementarity
+                <span className="panel-hint">Detection fraction per detector</span>
+              </div>
               {!complementarity ? (
                 <p className="source-note">Run `python -m evaluation.run_all` to produce this table.</p>
               ) : (
@@ -309,9 +282,9 @@ const Model = () => {
                       ))}
                     </tbody>
                   </table>
-                  <p className="source-note">
-                    * class occurs on a training day, so its model columns are in-sample. {complementarity.scope}
-                  </p>
+                  <span className="panel-hint" style={{ marginTop: '0.5rem', display: 'block', fontSize: '0.75rem' }}>
+                    * In-sample training classes
+                  </span>
                 </>
               )}
             </div>

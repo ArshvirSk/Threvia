@@ -6,7 +6,7 @@ const HowItWorks = () => (
     <header className="page-header">
       <h2>How It Works</h2>
       <p>
-        A step-by-step explanation of THREVIA's pipeline and architecture.
+        High-level pipeline stages mapped across the Big Data syllabus modules. Complete mathematical formulas and benchmark notes are documented in <code>docs/METHODOLOGY.md</code>.
       </p>
     </header>
 

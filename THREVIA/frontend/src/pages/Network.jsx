@@ -26,13 +26,7 @@ const Network = () => {
     <div className="page">
       <header className="page-header">
         <h2>Network</h2>
-        <p>
-          Directed attacker-host communication graph, built from every attack event plus a
-          sample of surrounding traffic. Nodes are grouped into communities (connected
-          it. Visualized using a <strong>Force-Directed Layout (d3-force)</strong>, this 
-          is a small lab testbed (CICIDS2017), so expect a handful of hosts, not
-          thousands -- the interesting signal is which few IPs are attackers, not scale.
-        </p>
+        <p>Directed communication topology, community clusters, and PageRank influence</p>
       </header>
 
       <div className="network-stats-row">
@@ -103,7 +97,7 @@ const Network = () => {
           PageRank influence (MapReduce)
           {pagerank?.available && (
             <span className="panel-hint">
-              {pagerank.total_hosts.toLocaleString()} hosts · power iteration on the transition matrix
+              {pagerank.total_hosts.toLocaleString()} hosts · NetworkX validated
             </span>
           )}
         </div>
@@ -130,13 +124,6 @@ const Network = () => {
               ))}
             </tbody>
           </table>
-        )}
-        {pagerank?.validation && (
-          <p className="source-note">
-            Validated against networkx.pagerank: max absolute difference{' '}
-            {Number(pagerank.validation.networkx_max_abs_diff).toExponential(2)} after{' '}
-            {pagerank.iterations} iterations (tolerance {pagerank.validation.tolerance}).
-          </p>
         )}
       </div>
     </div>

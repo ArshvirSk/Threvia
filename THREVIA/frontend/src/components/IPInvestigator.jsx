@@ -144,15 +144,6 @@ const IPInvestigator = ({ initialIp = '' }) => {
                     <span><strong>Hash Functions (k):</strong> {result.bloom_filter.hash_count}</span>
                     <span><strong>Algorithm:</strong> {result.bloom_filter.hash_algorithm}</span>
                   </div>
-                  
-                  <div className="bf-reasoning">
-                    <strong>Bloom Filter Formulas:</strong>
-                    <ul style={{ paddingLeft: '1.25rem', margin: '0.4rem 0 0 0', gap: '0.4rem', display: 'flex', flexDirection: 'column' }}>
-                      <li><strong>Array Size (m):</strong> <span className="mono">m = -(n * ln(p)) / (ln(2)^2)</span></li>
-                      <li><strong>Hash Count (k):</strong> <span className="mono">k = (m/n) * ln(2)</span> <i>(minimizes collisions for p={result.bloom_filter.fp_prob})</i></li>
-                      <li><strong>Index Calculation:</strong> <span className="mono">h<sub>i</sub> = Hash(IP, seed=i) % m</span></li>
-                    </ul>
-                  </div>
 
                   <div className="bf-hashes-row">
                     <span>Hashes computed for <strong>{result.ip}</strong>:</span>
